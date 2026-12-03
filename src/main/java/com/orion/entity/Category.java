@@ -16,7 +16,8 @@ import lombok.Data;
 public class Category {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id_categories;
+    @Column(name = "id_categories")
+    private Integer id;
 
     @Column(name = "nama_kategori", unique = true, nullable = false, length = 100)
     private String namaKategori;
