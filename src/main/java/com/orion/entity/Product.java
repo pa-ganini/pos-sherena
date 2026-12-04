@@ -17,7 +17,8 @@ import java.math.BigDecimal;
 public class Product {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id_product;
+    @Column(name = "id_product")
+    private Integer id;
 
     @Column(name = "kode_barang", unique = true, nullable = false, length = 50)
     private String kodeBarang;

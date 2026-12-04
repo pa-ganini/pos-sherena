@@ -11,7 +11,7 @@ import java.util.List;
  *
  * @author Aksara
  */
-public interface ProductRepository extends JpaRepository<Product, Long> {
+public interface ProductRepository extends JpaRepository<Product, Integer> {
     List<Product> findByNamaBarangContainingIgnoreCaseOrKodeBarangContainingIgnoreCase(String nama, String kode);
-    List<Product> findByCategory(Long idcategories);
+    List<Product> findByCategory(Integer idcategories);
 }
