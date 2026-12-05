@@ -41,6 +41,7 @@ public class Transaction {
     @Column(name = "metode_pembayaran", nullable = false, length = 20)
     private String metodePembayaran;
 
-    @OneToMany(mappedBy = "transaction", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "transaction", cascade = CascadeType.ALL, orphanRemoval = true, 
+                fetch = FetchType.EAGER)
     private List<TransactionDetail> details = new ArrayList<>();
 }
