@@ -12,7 +12,7 @@ import java.util.List;
  *
  * @author Aksara
  */
-public interface TransactionRepository extends JpaRepository<Transaction, Long> {
+public interface TransactionRepository extends JpaRepository<Transaction, Integer> {
     List<Transaction> findAllByOrderByTanggalWaktuDesc();
     List<Transaction> findByTanggalWaktuBetweenOrderByTanggalWaktuDesc(LocalDateTime start, LocalDateTime end);
 }

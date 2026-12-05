@@ -10,5 +10,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
  *
  * @author Aksara
  */
-public interface StoreSettingRepository extends JpaRepository<StoreSetting, Long> {
+public interface StoreSettingRepository extends JpaRepository<StoreSetting, Integer> {
 }

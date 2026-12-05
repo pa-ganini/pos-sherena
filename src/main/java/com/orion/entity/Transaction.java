@@ -20,7 +20,8 @@ import java.util.List;
 public class Transaction {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id_transaksi;
+    @Column (name = "id_transaksi")
+    private Integer id;
 
     @Column(name = "no_invoice", unique = true, nullable = false, length = 50)
     private String noInvoice;
@@ -36,6 +37,9 @@ public class Transaction {
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal kembalian;
+    
+    @Column(name = "metode_pembayaran", nullable = false, length = 20)
+    private String metodePembayaran;
 
     @OneToMany(mappedBy = "transaction", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TransactionDetail> details = new ArrayList<>();

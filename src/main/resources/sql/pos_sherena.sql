@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 02, 2026 at 10:45 AM
+-- Generation Time: Dec 05, 2026 at 02:23 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.0.30
 
@@ -31,6 +31,13 @@ CREATE TABLE `categories` (
   `id_categories` int(11) NOT NULL,
   `nama_kategori` varchar(100) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `categories`
+--
+
+INSERT INTO `categories` (`id_categories`, `nama_kategori`) VALUES
+(2, 'ATK');
 
 -- --------------------------------------------------------
 
@@ -76,7 +83,8 @@ CREATE TABLE `transactions` (
   `tanggal_waktu` datetime NOT NULL,
   `total_harga` decimal(12,2) NOT NULL,
   `uang_bayar` decimal(12,2) NOT NULL,
-  `kembalian` decimal(12,2) NOT NULL
+  `kembalian` decimal(12,2) NOT NULL,
+  `metode_pembayaran` varchar(20) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -160,7 +168,7 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `categories`
 --
 ALTER TABLE `categories`
-  MODIFY `id_categories` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id_categories` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `products`

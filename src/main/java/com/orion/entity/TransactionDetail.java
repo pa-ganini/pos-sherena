@@ -35,7 +35,7 @@ public class TransactionDetail {
     @Column(name = "harga_satuan", nullable = false, precision = 12, scale = 2)
     private BigDecimal hargaSatuan;
 
-    @Column(nullable = false)
+    @Column(name = "qty", nullable = false)
     private Integer qty;
 
     @Column(nullable = false, precision = 12, scale = 2)
