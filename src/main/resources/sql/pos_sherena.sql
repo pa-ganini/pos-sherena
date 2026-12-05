@@ -111,7 +111,7 @@ CREATE TABLE `transaction_details` (
 CREATE TABLE `users` (
   `id_user` int(5) NOT NULL,
   `username` varchar(25) NOT NULL,
-  `password` char(25) CHARACTER SET macce COLLATE macce_bin NOT NULL,
+  `password` char(255) CHARACTER SET macce COLLATE macce_bin NOT NULL,
   `name` varchar(25) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 

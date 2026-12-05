@@ -1,7 +1,9 @@
 package com.orion;
 
+import com.orion.ui.LoginFrame;
 import com.orion.ui.MainFrame;
 import com.formdev.flatlaf.FlatLightLaf;
+import java.awt.EventQueue;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -13,7 +15,7 @@ import javax.swing.SwingUtilities;
 @SpringBootApplication
 public class PosSherenaApplication {
 
-	public static void main(String[] args) {
+    public static void main(String[] args) {
         // 1. Pasang tema UI modern FlatLaf
         FlatLightLaf.setup();
 
@@ -23,10 +25,10 @@ public class PosSherenaApplication {
                 .web(WebApplicationType.NONE)
                 .run(args);
 
-        // 3. Tes tampilkan jendela awal
-        SwingUtilities.invokeLater(() -> {
-            MainFrame mainFrame = context.getBean(MainFrame.class);
-            mainFrame.setVisible(true);
-        });
+        // 3. Tampilkan layar Login terlebih dahulu
+        EventQueue.invokeLater(() -> {
+            LoginFrame loginFrame = context.getBean(LoginFrame.class);
+            loginFrame.setVisible(true); 
+        });      
     }
 }

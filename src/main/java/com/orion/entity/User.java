@@ -17,12 +17,13 @@ import lombok.Data;
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id_user;
+    @Column(name = "id_user")
+    private Integer id;
 
     @Column(unique = true, nullable = false, length = 25)
     private String username;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 25)
     private String password;
 
     @Column(name = "name", nullable = false, length = 25)
