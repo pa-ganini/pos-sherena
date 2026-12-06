@@ -87,7 +87,7 @@ public class ReportPanel extends JPanel {
 
         // TABEL LAPORAN
         tableModel = new DefaultTableModel(
-                new Object[]{"No. Nota", "Tanggal Transaksi", "Metode Bayar", "Jumlah Item", "Total Pendapatan"}, 0) {
+                new Object[]{"No. Nota", "Tanggal Transaksi", "Metode Bayar", "Rincian Qty & Satuan", "Total Pendapatan"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
         };
@@ -129,12 +129,15 @@ public class ReportPanel extends JPanel {
             BigDecimal total = BigDecimal.ZERO;
 
             for (Transaction t : filteredList) {
-                int totalQty = t.getDetails().stream().mapToInt(d -> d.getQty()).sum();
+            String rincianSatuan = t.getDetails().stream()
+                .map(d -> d.getQty() + " " + (d.getProduct() != null ? d.getProduct().getSatuan() : "Item"))
+                .reduce((a, b) -> a + ", " + b)
+                .orElse("0 Item");
                 tableModel.addRow(new Object[]{
                         t.getNoInvoice(),
                         t.getTanggalWaktu().format(dtf),
                         t.getMetodePembayaran(),
-                        totalQty + " item",
+                        rincianSatuan,
                         rupiah.format(t.getTotalHarga())
                 });
                 total = total.add(t.getTotalHarga());

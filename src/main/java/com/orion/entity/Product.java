@@ -30,7 +30,7 @@ public class Product {
     @Column(name = "nama_barang", nullable = false, length = 150)
     private String namaBarang;
 
-    @Column(nullable = false, length = 30)
+    @Column(name = "satuan", nullable = false, length = 30)
     private String satuan;
 
     @Column(name = "harga_beli", nullable = false, precision = 12, scale = 2)

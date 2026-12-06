@@ -34,7 +34,7 @@ public class CategoryPanel extends JPanel {
     private DefaultTableModel tableModel;
 
     private Integer selectedId = null;
-
+    private List<Category> currentCategories;
     @PostConstruct
     public void initUI() {
         setLayout(new BorderLayout(0, 16));
@@ -86,7 +86,7 @@ public class CategoryPanel extends JPanel {
         add(topPanel, BorderLayout.NORTH);
 
         // 2. TABEL DATA KATEGORI
-        tableModel = new DefaultTableModel(new Object[]{"ID", "Nama Kategori"}, 0) {
+        tableModel = new DefaultTableModel(new Object[]{"No", "Nama Kategori"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -110,9 +110,10 @@ public class CategoryPanel extends JPanel {
             @Override
             public void mouseClicked(MouseEvent e) {
                 int row = table.getSelectedRow();
-                if (row != -1) {
-                    selectedId = (Integer) tableModel.getValueAt(row, 0);
-                    txtNamaKategori.setText(tableModel.getValueAt(row, 1).toString());
+                if (row != -1 && currentCategories != null) {
+                    Category selected = currentCategories.get(row);
+                    selectedId = selected.getId();
+                    txtNamaKategori.setText(selected.getNamaKategori());
                     btnSimpan.setText("Update");
                     btnHapus.setEnabled(true);
                 }
@@ -124,11 +125,12 @@ public class CategoryPanel extends JPanel {
 
     private void loadTableData() {
         tableModel.setRowCount(0);
-        List<Category> list = categoryService.getAllCategories();
-        for (Category c : list) {
-            tableModel.addRow(new Object[]{c.getId(), c.getNamaKategori()});
-        }
+        currentCategories = categoryService.getAllCategories();
+        int no = 1;
+        for (Category c : currentCategories) {
+            tableModel.addRow(new Object[]{no++, c.getNamaKategori()});
     }
+}
 
     private void simpanData() {
         try {

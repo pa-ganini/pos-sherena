@@ -84,7 +84,7 @@ public class KasirPanel extends JPanel {
         searchBar.add(txtCariProduk, BorderLayout.CENTER);
         leftPanel.add(searchBar, BorderLayout.NORTH);
 
-        modelProduk = new DefaultTableModel(new Object[]{"ID", "Kode", "Nama Barang", "Harga", "Stok"}, 0) {
+        modelProduk = new DefaultTableModel(new Object[]{"ID", "Kode", "Nama Barang", "Satuan", "Harga", "Stok"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
         };
@@ -132,7 +132,7 @@ public class KasirPanel extends JPanel {
         cartHeader.add(cartBtnGroup, BorderLayout.EAST);
         rightPanel.add(cartHeader, BorderLayout.NORTH);
 
-        modelKeranjang = new DefaultTableModel(new Object[]{"Kode", "Nama Barang", "Harga", "Qty", "Subtotal"}, 0) {
+        modelKeranjang = new DefaultTableModel(new Object[]{"Kode", "Nama Barang", "Satuan", "Harga", "Qty", "Subtotal"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
         };
@@ -224,6 +224,7 @@ public class KasirPanel extends JPanel {
                     p.getId(),
                     p.getKodeBarang(),
                     p.getNamaBarang(),
+                    p.getSatuan(),
                     p.getHargaJual(),
                     p.getStok()
             });
@@ -296,6 +297,7 @@ public class KasirPanel extends JPanel {
             modelKeranjang.addRow(new Object[]{
                     item.product.getKodeBarang(),
                     item.product.getNamaBarang(),
+                    item.product.getSatuan(),
                     rupiahFormat.format(item.product.getHargaJual()),
                     item.qty,
                     rupiahFormat.format(sub)

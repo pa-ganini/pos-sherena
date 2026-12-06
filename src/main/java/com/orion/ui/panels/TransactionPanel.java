@@ -91,7 +91,7 @@ public class TransactionPanel extends JPanel {
         detailPanel.add(lblDetail, BorderLayout.NORTH);
 
         modelDetail = new DefaultTableModel(
-                new Object[]{"Kode Barang", "Nama Barang", "Harga Satuan", "Qty", "Subtotal"}, 0) {
+                new Object[]{"Kode Barang", "Nama Barang", "Satuan", "Harga Satuan", "Qty", "Subtotal"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
         };
@@ -142,12 +142,15 @@ public class TransactionPanel extends JPanel {
     private void loadDetails(Transaction trx) {
         modelDetail.setRowCount(0);
         for (TransactionDetail d : trx.getDetails()) {
+            String kode = (d.getProduct() != null) ? d.getProduct().getKodeBarang() : "-";
+            String satuan = (d.getProduct() != null) ? d.getProduct().getSatuan() : "-";
             modelDetail.addRow(new Object[]{
-                    d.getProduct().getKodeBarang(),
-                    d.getProduct().getNamaBarang(),
-                    rupiah.format(d.getHargaSatuan()),
-                    d.getQty(),
-                    rupiah.format(d.getSubtotal())
+                kode,
+                d.getNamaBarangSnapshot(),
+                satuan,
+                rupiah.format(d.getHargaSatuan()),
+                d.getQty(),
+                rupiah.format(d.getSubtotal())
             });
         }
     }

@@ -96,6 +96,7 @@ public class TransactionService {
             detail.setId(new TransactionDetailId());
             detail.setTransaction(trx);
             detail.setProduct(dbProduct);
+            detail.setNamaBarangSnapshot(dbProduct.getNamaBarang());
             detail.setQty(item.qty);
             detail.setHargaSatuan(dbProduct.getHargaJual());
             detail.setSubtotal(dbProduct.getHargaJual().multiply(BigDecimal.valueOf(item.qty)));

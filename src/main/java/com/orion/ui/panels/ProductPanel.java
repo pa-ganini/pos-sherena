@@ -34,12 +34,13 @@ public class ProductPanel extends JPanel {
 
     private JTextField txtKode, txtNama, txtHargaBeli, txtSatuan, txtHargaJual, txtStok, txtStokMin, txtCari;
     private JComboBox<CategoryItem> cmbKategori;
+    private JComboBox<String> cmbSatuan;
     private JButton btnSimpan, btnHapus, btnReset, btnRefresh;
     private JTable table;
     private DefaultTableModel tableModel;
 
     private Integer selectedId = null;
-
+    private List<Product> currentProducts;
     @PostConstruct
     public void initUI() {
         setLayout(new BorderLayout(0, 16));
@@ -66,7 +67,8 @@ public class ProductPanel extends JPanel {
 
         txtKode = new JTextField();
         txtNama = new JTextField();
-        txtSatuan = new JTextField();
+        cmbSatuan = new JComboBox<>(new String[]{"Pcs", "Pack", "Box", "Rim", "Lusin", "Botol", "Roll", "Set"});
+        cmbSatuan.setEditable(true);
         cmbKategori = new JComboBox<>();
         txtHargaBeli = new JTextField();
         txtHargaJual = new JTextField();
@@ -76,7 +78,7 @@ public class ProductPanel extends JPanel {
         gridForm.add(new JLabel("Kode Barang:"));
         gridForm.add(txtKode);
         gridForm.add(new JLabel("Satuan:"));
-        gridForm.add(txtSatuan);
+        gridForm.add(cmbSatuan);
 
         gridForm.add(new JLabel("Nama Barang:"));
         gridForm.add(txtNama);
@@ -140,7 +142,7 @@ public class ProductPanel extends JPanel {
 
         // 2. TABEL PRODUK
         tableModel = new DefaultTableModel(
-                new Object[]{"ID", "Kode", "Nama Barang", "Kategori", "Harga Beli", "Harga Jual", "Stok", "Min. Stok"}, 0) {
+                new Object[]{"NO", "Kode", "Nama Barang", "Kategori", "Satuan", "Harga Beli", "Harga Jual", "Stok", "Min. Stok"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -213,13 +215,15 @@ public class ProductPanel extends JPanel {
     private void loadTableData(String keyword) {
         tableModel.setRowCount(0);
         List<Product> list = productService.searchProducts(keyword);
+        int no = 1;
         for (Product p : list) {
             String kat = (p.getCategory() != null) ? p.getCategory().getNamaKategori() : "-";
             tableModel.addRow(new Object[]{
-                    p.getId(),
+                    no++,
                     p.getKodeBarang(),
                     p.getNamaBarang(),
                     kat,
+                    p.getSatuan(),
                     p.getHargaBeli(),
                     p.getHargaJual(),
                     p.getStok(),
@@ -232,13 +236,13 @@ public class ProductPanel extends JPanel {
         try {
             CategoryItem selectedKat = (CategoryItem) cmbKategori.getSelectedItem();
             Category kat = (selectedKat != null) ? selectedKat.category : null;
-
+            String satuan = (cmbSatuan.getSelectedItem() != null) ? cmbSatuan.getSelectedItem().toString() : "";
             BigDecimal hargaBeli = new BigDecimal(txtHargaBeli.getText().trim());
             BigDecimal hargaJual = new BigDecimal(txtHargaJual.getText().trim());
             Integer stok = Integer.parseInt(txtStok.getText().trim());
             Integer stokMin = Integer.parseInt(txtStokMin.getText().trim());
 
-            productService.saveProduct(selectedId, txtKode.getText(), txtNama.getText(),kat,txtSatuan.getText(),
+            productService.saveProduct(selectedId, txtKode.getText(), txtNama.getText(),kat,satuan,
                     hargaBeli, hargaJual, stok, stokMin);
 
             JOptionPane.showMessageDialog(this, "Data produk berhasil disimpan!");

@@ -83,8 +83,10 @@ public class PdfService {
         }
 
         for (TransactionDetail d : trx.getDetails()) {
-            table.addCell(new Phrase(d.getProduct().getNamaBarang(), fontNormal));
-            table.addCell(new Phrase(String.valueOf(d.getQty()), fontNormal));
+            String satuan = (d.getProduct() != null && d.getProduct().getSatuan() != null)
+                    ? " " + d.getProduct().getSatuan() : "";
+            table.addCell(new Phrase(d.getNamaBarangSnapshot(), fontNormal));
+            table.addCell(new Phrase(d.getQty() + satuan, fontNormal));
             table.addCell(new Phrase(rupiah.format(d.getHargaSatuan()), fontNormal));
             table.addCell(new Phrase(rupiah.format(d.getSubtotal()), fontNormal));
         }
