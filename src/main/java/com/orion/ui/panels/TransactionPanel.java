@@ -4,6 +4,7 @@
  */
 package com.orion.ui.panels;
 
+import com.orion.util.CurrencyFormatterUtil;
 import com.orion.entity.Transaction;
 import com.orion.entity.TransactionDetail;
 import com.orion.service.PdfService;
@@ -132,9 +133,9 @@ public class TransactionPanel extends JPanel {
                     t.getNoInvoice(),
                     t.getTanggalWaktu().format(dtf),
                     t.getMetodePembayaran(),
-                    rupiah.format(t.getTotalHarga()),
-                    rupiah.format(t.getUangBayar()),
-                    rupiah.format(t.getKembalian())
+                    CurrencyFormatterUtil.formatRupiah(t.getTotalHarga()),
+                    CurrencyFormatterUtil.formatRupiah(t.getUangBayar()),
+                    CurrencyFormatterUtil.formatRupiah(t.getKembalian())
             });
         }
     }
@@ -148,9 +149,9 @@ public class TransactionPanel extends JPanel {
                 kode,
                 d.getNamaBarangSnapshot(),
                 satuan,
-                rupiah.format(d.getHargaSatuan()),
+                CurrencyFormatterUtil.formatRupiah(d.getHargaSatuan()),
                 d.getQty(),
-                rupiah.format(d.getSubtotal())
+                CurrencyFormatterUtil.formatRupiah(d.getSubtotal())
             });
         }
     }

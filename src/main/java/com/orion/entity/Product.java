@@ -33,9 +33,6 @@ public class Product {
     @Column(name = "satuan", nullable = false, length = 30)
     private String satuan;
 
-    @Column(name = "harga_beli", nullable = false, precision = 12, scale = 2)
-    private BigDecimal hargaBeli;
-
     @Column(name = "harga_jual", nullable = false, precision = 12, scale = 2)
     private BigDecimal hargaJual;
 

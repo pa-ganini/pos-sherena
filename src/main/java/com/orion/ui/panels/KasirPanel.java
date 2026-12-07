@@ -4,6 +4,7 @@
  */
 package com.orion.ui.panels;
 
+import com.orion.util.CurrencyFormatterUtil;
 import com.orion.entity.Product;
 import com.orion.entity.Transaction;
 import com.orion.service.ProductService;
@@ -155,7 +156,8 @@ public class KasirPanel extends JPanel {
         cmbMetode = new JComboBox<>(new String[]{"TUNAI", "QRIS", "TRANSFER"});
         txtUangBayar = new JTextField();
         txtUangBayar.setFont(new Font("Segoe UI", Font.BOLD, 16));
-
+        CurrencyFormatterUtil.apply(txtUangBayar);
+        
         lblKembalian = new JLabel("Rp 0");
         lblKembalian.setFont(new Font("Segoe UI", Font.BOLD, 18));
         lblKembalian.setForeground(new Color(22, 163, 74));
@@ -225,7 +227,7 @@ public class KasirPanel extends JPanel {
                     p.getKodeBarang(),
                     p.getNamaBarang(),
                     p.getSatuan(),
-                    p.getHargaJual(),
+                    CurrencyFormatterUtil.formatRupiah(p.getHargaJual()),
                     p.getStok()
             });
         }
@@ -298,9 +300,9 @@ public class KasirPanel extends JPanel {
                     item.product.getKodeBarang(),
                     item.product.getNamaBarang(),
                     item.product.getSatuan(),
-                    rupiahFormat.format(item.product.getHargaJual()),
+                    CurrencyFormatterUtil.formatRupiah(item.product.getHargaJual()),
                     item.qty,
-                    rupiahFormat.format(sub)
+                    CurrencyFormatterUtil.formatRupiah(sub)
             });
         }
 
@@ -315,24 +317,23 @@ public class KasirPanel extends JPanel {
     }
 
     private void hitungKembalian() {
-        BigDecimal total = getTotalBelanja();
         try {
-            String raw = txtUangBayar.getText().trim();
-            if (raw.isEmpty()) {
-                lblKembalian.setText("Rp 0");
-                return;
-            }
-            BigDecimal bayar = new BigDecimal(raw);
-            BigDecimal kembali = bayar.subtract(total);
-            if (kembali.compareTo(BigDecimal.ZERO) < 0) {
-                lblKembalian.setForeground(new Color(220, 38, 38));
-                lblKembalian.setText("Kurang " + rupiahFormat.format(kembali.abs()));
-            } else {
+            BigDecimal total = cart.stream()
+                    .map(TransactionService.CartItem::getSubtotal)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            BigDecimal bayar = CurrencyFormatterUtil.parseToBigDecimal(txtUangBayar.getText());
+            BigDecimal kembalian = bayar.subtract(total);
+
+            if (kembalian.compareTo(BigDecimal.ZERO) >= 0) {
+                lblKembalian.setText(CurrencyFormatterUtil.formatRupiah(kembalian));
                 lblKembalian.setForeground(new Color(22, 163, 74));
-                lblKembalian.setText(rupiahFormat.format(kembali));
+            } else {
+                lblKembalian.setText("Kurang " + CurrencyFormatterUtil.formatRupiah(kembalian.abs()));
+                lblKembalian.setForeground(new Color(220, 38, 38));
             }
-        } catch (NumberFormatException e) {
-            lblKembalian.setText("-");
+        } catch (Exception e) {
+            lblKembalian.setText("Rp 0");
         }
     }
 
@@ -343,7 +344,7 @@ public class KasirPanel extends JPanel {
         }
 
         try {
-            BigDecimal uangBayar = new BigDecimal(txtUangBayar.getText().trim());
+            BigDecimal uangBayar = CurrencyFormatterUtil.parseToBigDecimal(txtUangBayar.getText());
             String metode = cmbMetode.getSelectedItem().toString();
 
             Transaction savedTrx = transactionService.checkout(cart, uangBayar, metode, null);
@@ -352,9 +353,9 @@ public class KasirPanel extends JPanel {
                     """
                     Transaksi Berhasil!
                     No. Struk : """ + savedTrx.getNoInvoice() + "\n"
-                            + "Total     : " + rupiahFormat.format(savedTrx.getTotalHarga()) + "\n"
-                            + "Bayar     : " + rupiahFormat.format(savedTrx.getUangBayar()) + "\n"
-                            + "Kembalian : " + rupiahFormat.format(savedTrx.getKembalian()),
+                            + "Total     : " + CurrencyFormatterUtil.formatRupiah(savedTrx.getTotalHarga()) + "\n"
+                            + "Bayar     : " + CurrencyFormatterUtil.formatRupiah(savedTrx.getUangBayar()) + "\n"
+                            + "Kembalian : " + CurrencyFormatterUtil.formatRupiah(savedTrx.getKembalian()),
                     "Pembayaran Sukses", JOptionPane.INFORMATION_MESSAGE);
 
             resetKasir();

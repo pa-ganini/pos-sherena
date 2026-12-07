@@ -4,6 +4,7 @@
  */
 package com.orion.ui.panels;
 
+import com.orion.util.CurrencyFormatterUtil;
 import com.orion.entity.Transaction;
 import com.orion.service.PdfService;
 import com.orion.service.TransactionService;
@@ -138,12 +139,12 @@ public class ReportPanel extends JPanel {
                         t.getTanggalWaktu().format(dtf),
                         t.getMetodePembayaran(),
                         rincianSatuan,
-                        rupiah.format(t.getTotalHarga())
+                        CurrencyFormatterUtil.formatRupiah(t.getTotalHarga())
                 });
                 total = total.add(t.getTotalHarga());
             }
 
-            lblTotalOmzet.setText("Total Pendapatan: " + rupiah.format(total));
+            lblTotalOmzet.setText("Total Pendapatan: " + CurrencyFormatterUtil.formatRupiah(total));
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Format tanggal harus YYYY-MM-DD (contoh: 2026-12-01)", "Format Salah", JOptionPane.WARNING_MESSAGE);
         }

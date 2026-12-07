@@ -4,6 +4,7 @@
  */
 package com.orion.ui.panels;
 
+import com.orion.util.CurrencyFormatterUtil;
 import com.orion.entity.Product;
 import com.orion.entity.Transaction;
 import com.orion.service.ProductService;
@@ -141,7 +142,7 @@ public class DashboardPanel extends JPanel {
                 .filter(p -> p.getStok() != null && p.getStokMinimum() != null && p.getStok() <= p.getStokMinimum())
                 .toList();
 
-        lblOmzetHariIni.setText(rupiah.format(omzetHariIni));
+        lblOmzetHariIni.setText(CurrencyFormatterUtil.formatRupiah(omzetHariIni));
         lblTrxHariIni.setText(countTrxHariIni + " Nota");
         lblTotalProduk.setText(allProducts.size() + " Item");
         lblStokMenipis.setText(lowStockProducts.size() + " Item");

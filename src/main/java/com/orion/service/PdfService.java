@@ -4,6 +4,7 @@
  */
 package com.orion.service;
 
+import com.orion.util.CurrencyFormatterUtil;
 import com.lowagie.text.*;
 import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
@@ -87,15 +88,15 @@ public class PdfService {
                     ? " " + d.getProduct().getSatuan() : "";
             table.addCell(new Phrase(d.getNamaBarangSnapshot(), fontNormal));
             table.addCell(new Phrase(d.getQty() + satuan, fontNormal));
-            table.addCell(new Phrase(rupiah.format(d.getHargaSatuan()), fontNormal));
-            table.addCell(new Phrase(rupiah.format(d.getSubtotal()), fontNormal));
+            table.addCell(new Phrase(CurrencyFormatterUtil.formatRupiah(d.getHargaSatuan()), fontNormal));
+            table.addCell(new Phrase(CurrencyFormatterUtil.formatRupiah(d.getSubtotal()), fontNormal));
         }
         document.add(table);
 
         // Ringkasan Pembayaran
-        Paragraph summary = new Paragraph("\nTotal Belanja : " + rupiah.format(trx.getTotalHarga())
-                + "\nUang Bayar    : " + rupiah.format(trx.getUangBayar())
-                + "\nKembalian     : " + rupiah.format(trx.getKembalian()), fontBold);
+        Paragraph summary = new Paragraph("\nTotal Belanja : " + CurrencyFormatterUtil.formatRupiah(trx.getTotalHarga())
+                + "\nUang Bayar    : " + CurrencyFormatterUtil.formatRupiah(trx.getUangBayar())
+                + "\nKembalian     : " + CurrencyFormatterUtil.formatRupiah(trx.getKembalian()), fontBold);
         summary.setAlignment(Element.ALIGN_RIGHT);
         document.add(summary);
 
@@ -142,12 +143,12 @@ public class PdfService {
             table.addCell(new Phrase(t.getNoInvoice(), fontNormal));
             table.addCell(new Phrase(t.getTanggalWaktu().format(dtf), fontNormal));
             table.addCell(new Phrase(t.getMetodePembayaran(), fontNormal));
-            table.addCell(new Phrase(rupiah.format(t.getTotalHarga()), fontNormal));
+            table.addCell(new Phrase(CurrencyFormatterUtil.formatRupiah(t.getTotalHarga()), fontNormal));
             grandTotal = grandTotal.add(t.getTotalHarga());
         }
         document.add(table);
 
-        Paragraph totalText = new Paragraph("\nTotal Pendapatan Periode Ini: " + rupiah.format(grandTotal), fontTitle);
+        Paragraph totalText = new Paragraph("\nTotal Pendapatan Periode Ini: " + CurrencyFormatterUtil.formatRupiah(grandTotal), fontTitle);
         totalText.setAlignment(Element.ALIGN_RIGHT);
         document.add(totalText);
 

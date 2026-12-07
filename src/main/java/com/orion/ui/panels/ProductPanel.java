@@ -4,6 +4,7 @@
  */
 package com.orion.ui.panels;
 
+import com.orion.util.CurrencyFormatterUtil;
 import com.orion.entity.Category;
 import com.orion.entity.Product;
 import com.orion.service.CategoryService;
@@ -32,7 +33,7 @@ public class ProductPanel extends JPanel {
     private final ProductService productService;
     private final CategoryService categoryService;
 
-    private JTextField txtKode, txtNama, txtHargaBeli, txtSatuan, txtHargaJual, txtStok, txtStokMin, txtCari;
+    private JTextField txtKode, txtNama, txtHargaJual, txtStok, txtStokMin, txtCari;
     private JComboBox<CategoryItem> cmbKategori;
     private JComboBox<String> cmbSatuan;
     private JButton btnSimpan, btnHapus, btnReset, btnRefresh;
@@ -40,7 +41,7 @@ public class ProductPanel extends JPanel {
     private DefaultTableModel tableModel;
 
     private Integer selectedId = null;
-    private List<Product> currentProducts;
+    private List<Product> currentProducts = new java.util.ArrayList<>();
     @PostConstruct
     public void initUI() {
         setLayout(new BorderLayout(0, 16));
@@ -70,30 +71,30 @@ public class ProductPanel extends JPanel {
         cmbSatuan = new JComboBox<>(new String[]{"Pcs", "Pack", "Box", "Rim", "Lusin", "Botol", "Roll", "Set"});
         cmbSatuan.setEditable(true);
         cmbKategori = new JComboBox<>();
-        txtHargaBeli = new JTextField();
         txtHargaJual = new JTextField();
+        CurrencyFormatterUtil.apply(txtHargaJual);
         txtStok = new JTextField();
         txtStokMin = new JTextField("5");
 
         gridForm.add(new JLabel("Kode Barang:"));
         gridForm.add(txtKode);
-        gridForm.add(new JLabel("Satuan:"));
-        gridForm.add(cmbSatuan);
-
-        gridForm.add(new JLabel("Nama Barang:"));
-        gridForm.add(txtNama);
-        gridForm.add(new JLabel("Harga Beli (Rp):"));
-        gridForm.add(txtHargaBeli);
-
-        gridForm.add(new JLabel("Kategori:"));
-        gridForm.add(cmbKategori);
         gridForm.add(new JLabel("Harga Jual (Rp):"));
         gridForm.add(txtHargaJual);
 
-        gridForm.add(new JLabel("Stok Minimum:"));
-        gridForm.add(txtStokMin);
+        gridForm.add(new JLabel("Nama Barang:"));
+        gridForm.add(txtNama);
         gridForm.add(new JLabel("Stok Awal:"));
         gridForm.add(txtStok);
+
+        gridForm.add(new JLabel("Kategori:"));
+        gridForm.add(cmbKategori);
+        gridForm.add(new JLabel("Stok Minimum:"));
+        gridForm.add(txtStokMin);
+
+        gridForm.add(new JLabel("Satuan:"));
+        gridForm.add(cmbSatuan);
+        gridForm.add(new JLabel("")); // Slot kosong penyeimbang grid
+        gridForm.add(new JLabel(""));
         
 
         formContainer.add(gridForm, BorderLayout.CENTER);
@@ -173,28 +174,30 @@ public class ProductPanel extends JPanel {
             }
         });
 
-        table.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
                 int row = table.getSelectedRow();
-                if (row != -1) {
-                    selectedId = (Integer) tableModel.getValueAt(row, 0);
-                    txtKode.setText(tableModel.getValueAt(row, 1).toString());
-                    txtNama.setText(tableModel.getValueAt(row, 2).toString());
+                if (row >= 0 && currentProducts != null && row < currentProducts.size()) {
+                    Product selected = currentProducts.get(row);
+                    selectedId = selected.getId();
+                    txtKode.setText(selected.getKodeBarang());
+                    txtNama.setText(selected.getNamaBarang());
 
-                    String namaKat = tableModel.getValueAt(row, 3).toString();
-                    for (int i = 0; i < cmbKategori.getItemCount(); i++) {
-                        if (cmbKategori.getItemAt(i).category.getNamaKategori().equals(namaKat)) {
-                            cmbKategori.setSelectedIndex(i);
-                            break;
+                    if (selected.getCategory() != null) {
+                        String namaKat = selected.getCategory().getNamaKategori();
+                        for (int i = 0; i < cmbKategori.getItemCount(); i++) {
+                            if (cmbKategori.getItemAt(i).category.getNamaKategori().equals(namaKat)) {
+                                cmbKategori.setSelectedIndex(i);
+                                break;
+                            }
                         }
                     }
 
-                    txtHargaBeli.setText(tableModel.getValueAt(row, 4).toString());
-                    txtHargaJual.setText(tableModel.getValueAt(row, 5).toString());
-                    txtStok.setText(tableModel.getValueAt(row, 6).toString());
-                    txtStokMin.setText(tableModel.getValueAt(row, 7).toString());
-
+                    cmbSatuan.setSelectedItem(selected.getSatuan());
+                    txtHargaJual.setText(CurrencyFormatterUtil.formatNumber(selected.getHargaJual()));
+                    txtStok.setText(String.valueOf(selected.getStok()));
+                    txtStokMin.setText(String.valueOf(selected.getStokMinimum()));
+                    
                     btnSimpan.setText("Update");
                     btnHapus.setEnabled(true);
                 }
@@ -214,9 +217,9 @@ public class ProductPanel extends JPanel {
 
     private void loadTableData(String keyword) {
         tableModel.setRowCount(0);
-        List<Product> list = productService.searchProducts(keyword);
+        currentProducts = productService.searchProducts(keyword);
         int no = 1;
-        for (Product p : list) {
+        for (Product p : currentProducts) {
             String kat = (p.getCategory() != null) ? p.getCategory().getNamaKategori() : "-";
             tableModel.addRow(new Object[]{
                     no++,
@@ -224,8 +227,7 @@ public class ProductPanel extends JPanel {
                     p.getNamaBarang(),
                     kat,
                     p.getSatuan(),
-                    p.getHargaBeli(),
-                    p.getHargaJual(),
+                    CurrencyFormatterUtil.formatRupiah(p.getHargaJual()),
                     p.getStok(),
                     p.getStokMinimum()
             });
@@ -237,13 +239,12 @@ public class ProductPanel extends JPanel {
             CategoryItem selectedKat = (CategoryItem) cmbKategori.getSelectedItem();
             Category kat = (selectedKat != null) ? selectedKat.category : null;
             String satuan = (cmbSatuan.getSelectedItem() != null) ? cmbSatuan.getSelectedItem().toString() : "";
-            BigDecimal hargaBeli = new BigDecimal(txtHargaBeli.getText().trim());
-            BigDecimal hargaJual = new BigDecimal(txtHargaJual.getText().trim());
+            BigDecimal hargaJual = CurrencyFormatterUtil.parseToBigDecimal(txtHargaJual.getText());
             Integer stok = Integer.parseInt(txtStok.getText().trim());
             Integer stokMin = Integer.parseInt(txtStokMin.getText().trim());
 
             productService.saveProduct(selectedId, txtKode.getText(), txtNama.getText(),kat,satuan,
-                    hargaBeli, hargaJual, stok, stokMin);
+                     hargaJual, stok, stokMin);
 
             JOptionPane.showMessageDialog(this, "Data produk berhasil disimpan!");
             resetForm();
@@ -274,7 +275,6 @@ public class ProductPanel extends JPanel {
         selectedId = null;
         txtKode.setText("");
         txtNama.setText("");
-        txtHargaBeli.setText("");
         txtHargaJual.setText("");
         txtStok.setText("");
         txtStokMin.setText("5");

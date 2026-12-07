@@ -38,7 +38,7 @@ public class ProductService {
     }
 
     public Product saveProduct(Integer id, String kodeBarang, String namaBarang, Category category, String satuan,
-                               BigDecimal hargaBeli, BigDecimal hargaJual, Integer stok, Integer stokMinimum) {
+                                BigDecimal hargaJual, Integer stok, Integer stokMinimum) {
 
         if (kodeBarang == null || kodeBarang.trim().isEmpty()) {
             throw new IllegalArgumentException("Kode barang wajib diisi!");
@@ -51,11 +51,8 @@ public class ProductService {
         if (satuan == null || satuan.trim().isEmpty()) {
             throw new IllegalArgumentException("Satuan Barang Wajib diisi!");
         }
-        if (hargaBeli == null || hargaJual == null || hargaBeli.compareTo(BigDecimal.ZERO) < 0 || hargaJual.compareTo(BigDecimal.ZERO) <= 0) {
+        if ( hargaJual == null || hargaJual.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Harga beli dan harga jual harus bernilai positif!");
-        }
-        if (hargaJual.compareTo(hargaBeli) < 0) {
-            throw new IllegalArgumentException("Harga jual tidak boleh lebih rendah dari harga beli!");
         }
         if (stok == null || stok < 0 || stokMinimum == null || stokMinimum < 0) {
             throw new IllegalArgumentException("Stok dan stok minimum tidak boleh negatif!");
@@ -79,7 +76,6 @@ public class ProductService {
         product.setNamaBarang(namaBarang.trim());
         product.setCategory(category);
         product.setSatuan(satuan);
-        product.setHargaBeli(hargaBeli);
         product.setHargaJual(hargaJual);
         product.setStok(stok);
         product.setStokMinimum(stokMinimum);
