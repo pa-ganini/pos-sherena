@@ -22,6 +22,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import com.github.lgooddatepicker.components.DatePicker;
+import com.github.lgooddatepicker.components.DatePickerSettings;
 /**
  *
  * @author Aksara
@@ -33,7 +35,7 @@ public class ReportPanel extends JPanel {
     private final TransactionService transactionService;
     private final PdfService pdfService;
 
-    private JTextField txtDari, txtSampai;
+    private DatePicker dpTanggalAwal, dpTanggalAkhir;
     private JButton btnFilter, btnExportPdf;
     private JLabel lblTotalOmzet;
     private JTable table;
@@ -57,16 +59,29 @@ public class ReportPanel extends JPanel {
         title.setFont(new Font("Segoe UI", Font.BOLD, 24));
         topPanel.add(title, BorderLayout.NORTH);
 
-        JPanel filterBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
-        filterBar.setBackground(new Color(248, 250, 252));
-        filterBar.setBorder(BorderFactory.createCompoundBorder(
+        JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
+        filterPanel.setBackground(new Color(248, 250, 252));
+        filterPanel.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(226, 232, 240)),
                 BorderFactory.createEmptyBorder(8, 12, 8, 12)
         ));
 
         LocalDate today = LocalDate.now();
-        txtDari = new JTextField(today.withDayOfMonth(1).toString(), 10);
-        txtSampai = new JTextField(today.toString(), 10);
+        DatePickerSettings settingsAwal = new DatePickerSettings();
+        settingsAwal.setFormatForDatesCommonEra("yyyy-MM-dd");
+        settingsAwal.setAllowKeyboardEditing(false); // Kunci ketikan manual, wajib pilih dari kalender
+        settingsAwal.setAllowEmptyDates(false);
+
+        dpTanggalAwal = new DatePicker(settingsAwal);
+        dpTanggalAwal.setDate(today.withDayOfMonth(1)); // Default tanggal 1 bulan ini
+
+        DatePickerSettings settingsAkhir = new DatePickerSettings();
+        settingsAkhir.setFormatForDatesCommonEra("yyyy-MM-dd");
+        settingsAkhir.setAllowKeyboardEditing(false); // Kunci ketikan manual, wajib pilih dari kalender
+        settingsAkhir.setAllowEmptyDates(false);
+
+        dpTanggalAkhir = new DatePicker(settingsAkhir);
+        dpTanggalAkhir.setDate(today); // Default hari ini
 
         btnFilter = new JButton("Tampilkan");
         btnFilter.setBackground(new Color(18, 43, 41));
@@ -76,14 +91,14 @@ public class ReportPanel extends JPanel {
         btnExportPdf.setBackground(new Color(22, 163, 74));
         btnExportPdf.setForeground(Color.WHITE);
 
-        filterBar.add(new JLabel("Dari Tanggal (YYYY-MM-DD):"));
-        filterBar.add(txtDari);
-        filterBar.add(new JLabel("Sampai:"));
-        filterBar.add(txtSampai);
-        filterBar.add(btnFilter);
-        filterBar.add(btnExportPdf);
-
-        topPanel.add(filterBar, BorderLayout.CENTER);
+        filterPanel.add(new JLabel("Dari Tanggal:"));
+        filterPanel.add(dpTanggalAwal);
+        filterPanel.add(new JLabel("Sampai:"));
+        filterPanel.add(dpTanggalAkhir);
+        filterPanel.add(btnFilter);
+        filterPanel.add(btnExportPdf);
+        
+        topPanel.add(filterPanel, BorderLayout.CENTER);
         add(topPanel, BorderLayout.NORTH);
 
         // TABEL LAPORAN
@@ -116,13 +131,13 @@ public class ReportPanel extends JPanel {
 
     private void loadReport() {
         try {
-            LocalDate start = LocalDate.parse(txtDari.getText().trim());
-            LocalDate end = LocalDate.parse(txtSampai.getText().trim());
+            LocalDate startDate = dpTanggalAwal.getDate();
+            LocalDate endDate = dpTanggalAkhir.getDate();
 
             filteredList = transactionService.getAllTransactions().stream()
                     .filter(t -> {
                         LocalDate trxDate = t.getTanggalWaktu().toLocalDate();
-                        return !trxDate.isBefore(start) && !trxDate.isAfter(end);
+                        return !trxDate.isBefore(startDate) && !trxDate.isAfter(endDate);
                     })
                     .toList();
 
@@ -157,18 +172,19 @@ public class ReportPanel extends JPanel {
         }
 
         JFileChooser chooser = new JFileChooser();
-        chooser.setSelectedFile(new File("Laporan_Penjualan_" + txtDari.getText() + "_sd_" + txtSampai.getText() + ".pdf"));
+        chooser.setSelectedFile(new File("Laporan_Penjualan_" + dpTanggalAwal.getDate() + "_sd_" + dpTanggalAkhir.getDate() + ".pdf"));
 
         if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
-            try {
+            try {   
                 File file = chooser.getSelectedFile();
                 if (!file.getName().toLowerCase().endsWith(".pdf")) {
                     file = new File(file.getAbsolutePath() + ".pdf");
                 }
-                LocalDate start = LocalDate.parse(txtDari.getText().trim());
-                LocalDate end = LocalDate.parse(txtSampai.getText().trim());
+                
+                LocalDate startDate = dpTanggalAwal.getDate();
+                LocalDate endDate = dpTanggalAkhir.getDate();
 
-                pdfService.generateLaporanPenjualanPdf(filteredList, start, end, file);
+                pdfService.generateLaporanPenjualanPdf(filteredList, startDate, endDate, file);
                 JOptionPane.showMessageDialog(this, "Laporan PDF berhasil disimpan!");
                 if (Desktop.isDesktopSupported()) {
                     Desktop.getDesktop().open(file);
