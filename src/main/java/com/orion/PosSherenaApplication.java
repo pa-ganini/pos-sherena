@@ -14,7 +14,7 @@ public class PosSherenaApplication {
     public static void main(String[] args) {
         // 1. Pasang tema UI modern FlatLaf
         FlatLightLaf.setup();
-
+// tes tes tes
         // 2. Jalankan Spring Boot dalam mode Desktop (bukan Web)
         ConfigurableApplicationContext context = new SpringApplicationBuilder(PosSherenaApplication.class)
                 .headless(false)
