@@ -50,10 +50,11 @@ public class LoginFrame extends JFrame {
                 int overlayX = w / 2;
                 double curveDepth = 105.0;
 
-                GradientPaint gp = new GradientPaint(
-                        overlayX, 0, new Color(18, 43, 41),
-                        overlayX + overlayW, h, new Color(34, 87, 82)
+                    GradientPaint gp = new GradientPaint(
+                        overlayX, 0, new Color(16, 78, 128),
+                        overlayX + overlayW, h, new Color(25, 118, 158)
                 );
+
                 g2.setPaint(gp);
 
                 GeneralPath curve = new GeneralPath();
@@ -78,7 +79,7 @@ public class LoginFrame extends JFrame {
 
         JLabel title = new JLabel("Sign In");
         title.setFont(new Font("Segoe UI", Font.BOLD, 30));
-        title.setForeground(new Color(18, 43, 41));
+        title.setForeground(new Color(16, 78, 128));
         title.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
 
         JLabel sub = new JLabel("Masukkan username dan password Anda");
@@ -109,7 +110,7 @@ public class LoginFrame extends JFrame {
         btnLogin.setMaximumSize(new Dimension(170, 40));
         btnLogin.setPreferredSize(new Dimension(170, 40));
         btnLogin.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnLogin.setBackground(new Color(18, 43, 41));
+        btnLogin.setBackground(new Color(16, 78, 128));
         btnLogin.setForeground(Color.WHITE);
         btnLogin.setFocusPainted(false);
         btnLogin.setCursor(new Cursor(Cursor.HAND_CURSOR));
