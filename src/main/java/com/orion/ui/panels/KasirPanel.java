@@ -720,20 +720,16 @@ public class KasirPanel extends JPanel {
         }
 
         try {
-            List<TransactionDetail> details = new ArrayList<>();
+            List<TransactionService.CartItem> checkoutList = new ArrayList<>();
             for (CartItem item : cartItems.values()) {
-                TransactionDetail d = new TransactionDetail();
-                d.setProduct(item.product);
-                d.setQty(item.qty);
-                d.setHargaSatuan(item.product.getHargaJual());
-                d.setSubtotal(item.product.getHargaJual().multiply(BigDecimal.valueOf(item.qty)));
-                details.add(d);
+                checkoutList.add(new TransactionService.CartItem(item.product, item.qty));
             }
 
-            Transaction saved = transactionService.createTransaction(
-                    details,
+            Transaction saved = transactionService.checkout(
+                    checkoutList,
+                    uangBayar,
                     selectedPaymentMethod,
-                    uangBayar
+                    null
             );
 
             BigDecimal kembalian = uangBayar.subtract(currentTotal);
