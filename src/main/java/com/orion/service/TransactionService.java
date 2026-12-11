@@ -30,6 +30,10 @@ public class TransactionService {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
 
+    public Transaction createTransaction(List<TransactionDetail> details, String selectedPaymentMethod, BigDecimal uangBayar) {
+        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    }
+
     public static class CartItem {
         public final Product product;
         public int qty;
@@ -49,9 +53,9 @@ public class TransactionService {
     }
 
     public String generateKodeTransaksi() {
-        String datePart = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        int randomPart = ThreadLocalRandom.current().nextInt(1000, 9999);
-        return "TRX-" + datePart + "-" + randomPart;
+        String tgl = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        long urutan = transactionRepository.count() + 1;
+        return "SHR-" + tgl + "-" + urutan;
     }
 
     @Transactional
