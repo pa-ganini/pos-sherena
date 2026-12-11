@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.orion.service;
 
 import com.orion.entity.User;
@@ -15,10 +11,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Optional;
-/**
- *
- * @author Aksara
- */
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -42,19 +35,16 @@ public class AuthService {
             throw new IllegalArgumentException("Username dan password wajib diisi!");
         }
 
-        // Menggunakan Parameterized Query (PreparedStatement) via JPA -> kebal SQL Injection
         Optional<User> userOpt = userRepository.findByUsername(username.trim());
-
         if (userOpt.isEmpty()) {
-            // Pesan error disamakan agar penyerang tidak bisa menebak username yang terdaftar
             throw new IllegalArgumentException("Username atau password salah!");
         }
 
         User user = userOpt.get();
         String hashedInput = hashPassword(rawPassword);
 
-        // Verifikasi password dilakukan di Java, bukan di query SQL
-        if (!user.getPassword().equals(hashedInput) && !user.getPassword().equals(rawPassword)) {
+        // Hanya bandingkan dengan hasil hash
+        if (!user.getPassword().equals(hashedInput)) {
             throw new IllegalArgumentException("Username atau password salah!");
         }
 
@@ -69,7 +59,52 @@ public class AuthService {
     public void logout() {
         this.currentUser = null;
     }
+    
+    public User updateCurrentUserCredentials(String passwordLama, String usernameBaru, String passwordBaru) {
+        if (currentUser == null) {
+            throw new IllegalStateException("Sesi login tidak ditemukan. Silakan login ulang.");
+        }
+        if (passwordLama == null || passwordLama.isEmpty()) {
+            throw new IllegalArgumentException("Password saat ini wajib diisi untuk verifikasi!");
+        }
 
+        // Cocokkan password lama dengan hash di database
+        String hashedOld = hashPassword(passwordLama);
+        if (!currentUser.getPassword().equals(hashedOld)) {
+            throw new IllegalArgumentException("Password saat ini salah!");
+        }
+
+        boolean adaPerubahan = false;
+
+        // Ubah username jika diisi dan berbeda dari yang sekarang
+        if (usernameBaru != null && !usernameBaru.trim().isEmpty()) {
+            String cleanUsername = usernameBaru.trim();
+            if (!cleanUsername.equalsIgnoreCase(currentUser.getUsername())) {
+                if (userRepository.findByUsername(cleanUsername).isPresent()) {
+                    throw new IllegalArgumentException("Username '" + cleanUsername + "' sudah digunakan!");
+                }
+                currentUser.setUsername(cleanUsername);
+                adaPerubahan = true;
+            }
+        }
+
+        // Ubah password jika diisi
+        if (passwordBaru != null && !passwordBaru.isEmpty()) {
+            if (passwordBaru.length() < 4) {
+                throw new IllegalArgumentException("Password baru minimal 4 karakter!");
+            }
+            currentUser.setPassword(hashPassword(passwordBaru));
+            adaPerubahan = true;
+        }
+
+        if (!adaPerubahan) {
+            throw new IllegalArgumentException("Isi username baru atau password baru yang ingin diubah!");
+        }
+
+        this.currentUser = userRepository.save(currentUser);
+        return this.currentUser;
+    }
+    
     public static String hashPassword(String plainText) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -79,4 +114,5 @@ public class AuthService {
             throw new RuntimeException("Gagal mengenkripsi password", e);
         }
     }
+
 }
