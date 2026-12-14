@@ -9,6 +9,7 @@ import com.orion.service.TransactionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -74,5 +75,45 @@ public class PosRestController {
         summary.put("jumlahTransaksi", jumlahNota);
         summary.put("omzetHariIni", omzetHariIni);
         return summary;
+    }
+    
+    // 6. Proses Transaksi dari Web Kasir (POST http://localhost:8080/api/checkout)
+    @PostMapping("/checkout")
+    public Map<String, Object> checkoutFromWeb(@RequestBody CheckoutRequest payload) {
+        String metode = payload.metodePembayaran != null ? payload.metodePembayaran : "TUNAI";
+        BigDecimal uangBayar = payload.uangBayar;
+
+        List<Product> allProducts = productService.getAllProducts();
+        List<TransactionService.CartItem> cartList = new ArrayList<>();
+
+        for (CheckoutItemRequest item : payload.items) {
+            Product prod = allProducts.stream()
+                    .filter(p -> p.getId().equals(item.productId))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Produk tidak ditemukan"));
+
+            cartList.add(new TransactionService.CartItem(prod, item.qty));
+        }
+
+        Transaction saved = transactionService.checkout(cartList, uangBayar, metode, null);
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("status", "SUCCESS");
+        res.put("noInvoice", saved.getNoInvoice());
+        res.put("totalHarga", saved.getTotalHarga());
+        res.put("kembalian", saved.getKembalian());
+        return res;
+    }
+
+    // Class DTO pembantu agar JSON otomatis ter-parsing tanpa casting manual
+    public static class CheckoutRequest {
+        public String metodePembayaran;
+        public BigDecimal uangBayar;
+        public List<CheckoutItemRequest> items;
+    }
+
+    public static class CheckoutItemRequest {
+        public Integer productId;
+        public int qty;
     }
 }
