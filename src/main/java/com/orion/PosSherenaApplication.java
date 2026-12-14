@@ -18,7 +18,7 @@ public class PosSherenaApplication {
         // 2. Jalankan Spring Boot dalam mode Desktop (bukan Web)
         ConfigurableApplicationContext context = new SpringApplicationBuilder(PosSherenaApplication.class)
                 .headless(false)
-                .web(WebApplicationType.NONE)
+                .web(WebApplicationType.SERVLET)
                 .run(args);
 
         // 3. Tampilkan layar Login terlebih dahulu
