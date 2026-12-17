@@ -82,11 +82,4 @@ public class ProductService {
 
         return productRepository.save(product);
     }
-
-    public void deleteProduct(Integer id) {
-        if (id == null) {
-            throw new IllegalArgumentException("Pilih produk yang ingin dihapus terlebih dahulu.");
-        }
-        productRepository.deleteById(id);
-    }
 }

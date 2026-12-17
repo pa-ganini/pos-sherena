@@ -94,7 +94,7 @@ public class DashboardPanel extends JPanel {
         mainContainer.add(Box.createVerticalStrut(16));
 
         // ==========================================
-        // 3. BARIS GRAFIK (LINE CHART + DONUT CHART)
+        // 3. BARIS GRAFIK (LINE CHART + DIAGRAM CHART)
         // ==========================================
         JPanel chartsRow = new JPanel(new GridBagLayout());
         chartsRow.setOpaque(false);

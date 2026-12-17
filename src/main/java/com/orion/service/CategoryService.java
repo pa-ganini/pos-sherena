@@ -39,11 +39,4 @@ public class CategoryService {
         category.setNamaKategori(cleanName);
         return categoryRepository.save(category);
     }
-
-    public void deleteCategory(Integer id_categories) {
-        if (id_categories == null) {
-            throw new IllegalArgumentException("Pilih kategori yang ingin dihapus terlebih dahulu.");
-        }
-        categoryRepository.deleteById(id_categories);
-    }
 }

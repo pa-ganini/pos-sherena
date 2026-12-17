@@ -193,13 +193,7 @@ public class CategoryPanel extends JPanel {
         JLabel infoIcon = new JLabel(new ActionIcon("INFO", 16, PRIMARY_BLUE));
         infoIcon.setVerticalAlignment(SwingConstants.TOP);
 
-        JLabel infoText = new JLabel("<html>Klik ikon pensil pada daftar untuk mengubah nama. Kategori yang masih dipakai produk tidak bisa dihapus.</html>");
-        infoText.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        infoText.setForeground(new Color(51, 65, 85));
-        infoText.setVerticalAlignment(SwingConstants.TOP);
-
         infoBox.add(infoIcon, BorderLayout.WEST);
-        infoBox.add(infoText, BorderLayout.CENTER);
 
         card.add(lblFormTitle);
         card.add(Box.createVerticalStrut(16));
@@ -220,7 +214,7 @@ public class CategoryPanel extends JPanel {
     }
 
     // ==========================================
-    // KARTU KANAN: DAFTAR KATEGORI + AKSI EDIT/HAPUS
+    // KARTU KANAN: DAFTAR KATEGORI + AKSI EDIT
     // ==========================================
     private JPanel createRightTableCard() {
         JPanel card = createRoundedWhiteCard(18, 20);
@@ -322,7 +316,7 @@ public class CategoryPanel extends JPanel {
         // Renderer Pill Badge untuk Kolom ISI ("1 produk" / "Belum ada produk")
         table.getColumnModel().getColumn(2).setCellRenderer(new ProductCountBadgeRenderer());
 
-        // Renderer & Editor Tombol Ikon Edit + Hapus untuk Kolom AKSI
+        // Renderer & Editor Tombol Ikon Edit untuk Kolom AKSI
         ActionCellHandler actionHandler = new ActionCellHandler();
         table.getColumnModel().getColumn(3).setCellRenderer(actionHandler);
         table.getColumnModel().getColumn(3).setCellEditor(actionHandler);
@@ -414,36 +408,6 @@ public class CategoryPanel extends JPanel {
         btnSimpan.setText("Update kategori");
     }
 
-    private void hapusKategori(int row) {
-        if (row < 0 || row >= filteredCategories.size()) return;
-        Category cat = filteredCategories.get(row);
-        long count = productCountMap.getOrDefault(cat.getId(), 0L);
-
-        if (count > 0) {
-            JOptionPane.showMessageDialog(this,
-                    "Kategori '" + cat.getNamaKategori() + "' masih dipakai oleh " + count + " produk dan tidak bisa dihapus.",
-                    "Tidak Bisa Dihapus", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        int confirm = JOptionPane.showConfirmDialog(this,
-                "Yakin ingin menghapus kategori '" + cat.getNamaKategori() + "'?",
-                "Konfirmasi Hapus", JOptionPane.YES_NO_OPTION);
-
-        if (confirm == JOptionPane.YES_OPTION) {
-            try {
-                if (table.isEditing()) table.getCellEditor().stopCellEditing();
-                categoryRepository.delete(cat);
-                if (selectedId != null && selectedId.equals(cat.getId())) {
-                    resetForm();
-                }
-                loadData(txtSearch.getText());
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Gagal menghapus: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-            }
-        }
-    }
-
     private void resetForm() {
         selectedId = null;
         txtNamaKategori.setText("");
@@ -506,12 +470,11 @@ public class CategoryPanel extends JPanel {
     }
 
     // ==========================================
-    // RENDERER & EDITOR TOMBOL AKSI (EDIT & HAPUS)
+    // RENDERER & EDITOR TOMBOL AKSI (EDIT)
     // ==========================================
     private class ActionCellHandler extends AbstractCellEditor implements TableCellRenderer, TableCellEditor {
         private final JPanel panel;
         private final JButton btnEdit;
-        private final JButton btnDelete;
         private int editingRow = -1;
 
         public ActionCellHandler() {
@@ -519,20 +482,13 @@ public class CategoryPanel extends JPanel {
             panel.setOpaque(true);
 
             btnEdit = createSquareIconBtn(new Color(239, 246, 255), new ActionIcon("EDIT", 15, PRIMARY_BLUE), "Ubah Nama Kategori");
-            btnDelete = createSquareIconBtn(new Color(254, 226, 226), new ActionIcon("TRASH", 15, new Color(220, 38, 38)), "Hapus Kategori");
 
             btnEdit.addActionListener(e -> {
                 fireEditingStopped();
                 masukModeEdit(editingRow);
             });
 
-            btnDelete.addActionListener(e -> {
-                fireEditingStopped();
-                hapusKategori(editingRow);
-            });
-
             panel.add(btnEdit);
-            panel.add(btnDelete);
         }
 
         private JButton createSquareIconBtn(Color bg, Icon icon, String tooltip) {
@@ -549,16 +505,6 @@ public class CategoryPanel extends JPanel {
         private void configureState(JTable tbl, Object val, boolean isSel, int row) {
             this.editingRow = row;
             panel.setBackground(isSel ? tbl.getSelectionBackground() : Color.WHITE);
-            long count = (val instanceof Number) ? ((Number) val).longValue() : 0L;
-            if (count > 0) {
-                btnDelete.setBackground(new Color(241, 245, 249));
-                btnDelete.setIcon(new ActionIcon("TRASH", 15, new Color(148, 163, 184)));
-                btnDelete.setToolTipText("Tidak dapat dihapus (masih dipakai " + count + " produk)");
-            } else {
-                btnDelete.setBackground(new Color(254, 226, 226));
-                btnDelete.setIcon(new ActionIcon("TRASH", 15, new Color(220, 38, 38)));
-                btnDelete.setToolTipText("Hapus kategori");
-            }
         }
 
         @Override

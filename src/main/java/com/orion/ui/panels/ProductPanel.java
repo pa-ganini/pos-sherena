@@ -30,7 +30,7 @@ public class ProductPanel extends JPanel {
     private JTextField txtKode, txtNama, txtHargaJual, txtStok, txtStokMin, txtSearch;
     private JComboBox<CategoryItem> cmbKategori;
     private JComboBox<String> cmbSatuan;
-    private JButton btnSimpan, btnReset, btnHapus, btnRefresh;
+    private JButton btnSimpan, btnReset, btnRefresh;
 
     private JTable table;
     private DefaultTableModel tableModel;
@@ -193,23 +193,6 @@ public class ProductPanel extends JPanel {
         formContent.add(actionRow);
         formContent.add(Box.createVerticalStrut(10));
 
-        // 7. Tombol Hapus Produk (Outline Merah Penuh di Bawah)
-        btnHapus = new JButton("Hapus produk");
-        btnHapus.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        btnHapus.setPreferredSize(new Dimension(0, 38));
-        btnHapus.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnHapus.setBackground(new Color(254, 242, 242));
-        btnHapus.setForeground(new Color(220, 38, 38));
-        btnHapus.setFocusPainted(false);
-        btnHapus.setEnabled(false);
-        btnHapus.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnHapus.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        btnHapus.putClientProperty(FlatClientProperties.STYLE, "arc: 12; borderColor: #FECACA;");
-        btnHapus.addActionListener(e -> hapusData());
-
-        formContent.add(btnHapus);
-        formContent.add(Box.createVerticalGlue());
-
         card.add(formContent, BorderLayout.CENTER);
         return card;
     }
@@ -303,7 +286,7 @@ public class ProductPanel extends JPanel {
         table.getColumnModel().getColumn(1).setCellRenderer(boldRenderer);
         table.getColumnModel().getColumn(6).setCellRenderer(new StockBadgeRenderer());
 
-        // Event Klik Baris Tabel -> Isi Form Kiri untuk Edit/Hapus
+        // Event Klik Baris Tabel -> Isi Form Kiri untuk Edit
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 int row = table.getSelectedRow();
@@ -329,7 +312,6 @@ public class ProductPanel extends JPanel {
                     txtStokMin.setText(String.valueOf(selected.getStokMinimum()));
 
                     btnSimpan.setText("Update");
-                    btnHapus.setEnabled(true);
                 }
             }
         });
@@ -467,24 +449,6 @@ public class ProductPanel extends JPanel {
         }
     }
 
-    private void hapusData() {
-        if (selectedId == null) return;
-        int confirm = JOptionPane.showConfirmDialog(this,
-                "Yakin ingin menghapus produk '" + txtNama.getText() + "'?",
-                "Konfirmasi Hapus", JOptionPane.YES_NO_OPTION);
-
-        if (confirm == JOptionPane.YES_OPTION) {
-            try {
-                productService.deleteProduct(selectedId);
-                JOptionPane.showMessageDialog(this, "Produk berhasil dihapus!");
-                resetForm();
-                loadTableData(txtSearch.getText());
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Gagal menghapus: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-            }
-        }
-    }
-
     private void resetForm() {
         selectedId = null;
         txtKode.setText("");
@@ -496,7 +460,6 @@ public class ProductPanel extends JPanel {
         txtStokMin.setText("5");
 
         btnSimpan.setText("Simpan");
-        btnHapus.setEnabled(false);
         table.clearSelection();
     }
 
