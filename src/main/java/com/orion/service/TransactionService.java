@@ -98,6 +98,8 @@ public class TransactionService {
             detail.setProduct(dbProduct);
             detail.setNamaBarangSnapshot(dbProduct.getNamaBarang());
             detail.setQty(item.qty);
+            detail.setHargaBeliSaatTransaksi(
+                    dbProduct.getHargaBeli() != null ? dbProduct.getHargaBeli() : BigDecimal.ZERO);
             detail.setHargaSatuan(dbProduct.getHargaJual());
             detail.setSubtotal(dbProduct.getHargaJual().multiply(BigDecimal.valueOf(item.qty)));
 

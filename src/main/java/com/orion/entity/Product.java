@@ -1,12 +1,10 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.orion.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 /**
  *
  * @author Aksara
@@ -33,6 +31,10 @@ public class Product {
     @Column(name = "satuan", nullable = false, length = 30)
     private String satuan;
 
+    // Harga beli per satuan terkecil (HPP per Pcs)
+    @Column(name = "harga_beli", nullable = false, precision = 12, scale = 2)
+    private BigDecimal hargaBeli = BigDecimal.ZERO;
+
     @Column(name = "harga_jual", nullable = false, precision = 12, scale = 2)
     private BigDecimal hargaJual;
 
@@ -41,4 +43,28 @@ public class Product {
 
     @Column(name = "stok_minimum", nullable = false)
     private Integer stokMinimum = 5;
+
+    // Informasi satuan beli dari supplier (misal: Pack, Dus, Lusin)
+    @Column(name = "satuan_beli", nullable = false, length = 30)
+    private String satuanBeli = "Pcs";
+
+    @Column(name = "isi_per_satuan_beli", nullable = false)
+    private Integer isiPerSatuanBeli = 1;
+
+    // Helper: Laba kotor per Pcs
+    public BigDecimal getLabaPerPcs() {
+        if (hargaJual == null || hargaBeli == null) return BigDecimal.ZERO;
+        return hargaJual.subtract(hargaBeli);
+    }
+
+    // Helper: Persentase Margin (%)
+    public BigDecimal getMarginPersen() {
+        if (hargaJual == null || hargaBeli == null || hargaJual.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
+        return hargaJual.subtract(hargaBeli)
+                .divide(hargaJual, 4, RoundingMode.HALF_UP)
+                .multiply(BigDecimal.valueOf(100))
+                .setScale(2, RoundingMode.HALF_UP);
+    }
 }

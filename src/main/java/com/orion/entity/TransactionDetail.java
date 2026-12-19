@@ -1,12 +1,9 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.orion.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
 import java.math.BigDecimal;
+
 /**
  *
  * @author Aksara
@@ -31,6 +28,10 @@ public class TransactionDetail {
 
     @Column(name = "nama_barang_snapshot", nullable = false, length = 150)
     private String namaBarangSnapshot;
+
+    // Kunci harga beli (HPP) per Pcs saat transaksi terjadi
+    @Column(name = "harga_beli_saat_transaksi", nullable = false, precision = 12, scale = 2)
+    private BigDecimal hargaBeliSaatTransaksi = BigDecimal.ZERO;
 
     @Column(name = "harga_satuan", nullable = false, precision = 12, scale = 2)
     private BigDecimal hargaSatuan;

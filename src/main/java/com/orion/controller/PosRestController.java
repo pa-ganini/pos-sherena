@@ -54,19 +54,28 @@ public class PosRestController {
         return transactionService.getAllTransactions();
     }
 
-    // Endpoint 5: Ringkasan Penjualan Hari Ini
+    // Endpoint 5: Ringkasan Penjualan & Laba Kotor Hari Ini
     @GetMapping("/dashboard/today")
     public Map<String, Object> getTodaySummary() {
         LocalDate today = LocalDate.now();
         List<Transaction> allTrx = transactionService.getAllTransactions();
 
         BigDecimal omzetHariIni = BigDecimal.ZERO;
+        BigDecimal labaHariIni = BigDecimal.ZERO;
         int jumlahNota = 0;
 
         for (Transaction t : allTrx) {
             if (t.getTanggalWaktu() != null && t.getTanggalWaktu().toLocalDate().equals(today)) {
                 omzetHariIni = omzetHariIni.add(t.getTotalHarga());
                 jumlahNota++;
+
+                if (t.getDetails() != null) {
+                    for (com.orion.entity.TransactionDetail d : t.getDetails()) {
+                        BigDecimal hpp = d.getHargaBeliSaatTransaksi() != null ? d.getHargaBeliSaatTransaksi() : BigDecimal.ZERO;
+                        BigDecimal labaItem = d.getHargaSatuan().subtract(hpp).multiply(BigDecimal.valueOf(d.getQty()));
+                        labaHariIni = labaHariIni.add(labaItem);
+                    }
+                }
             }
         }
 
@@ -74,6 +83,7 @@ public class PosRestController {
         summary.put("tanggal", today.toString());
         summary.put("jumlahTransaksi", jumlahNota);
         summary.put("omzetHariIni", omzetHariIni);
+        summary.put("labaHariIni", labaHariIni);
         return summary;
     }
     

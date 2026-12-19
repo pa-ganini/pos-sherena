@@ -17,6 +17,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,10 +28,17 @@ public class ProductPanel extends JPanel {
     private final ProductService productService;
     private final CategoryRepository categoryRepository;
 
+    // Field Card 1: Data Produk
     private JTextField txtKode, txtNama, txtHargaJual, txtStok, txtStokMin, txtSearch;
     private JComboBox<CategoryItem> cmbKategori;
     private JComboBox<String> cmbSatuan;
     private JButton btnSimpan, btnReset, btnRefresh;
+
+    // Field Card 2: Restock & Harga Beli
+    private JLabel lblRestockProduk, lblRestockPreview;
+    private JComboBox<String> cmbRestockSatuanBeli;
+    private JTextField txtRestockIsi, txtRestockJumlah, txtRestockHargaBeli;
+    private JButton btnRestock;
 
     private JTable table;
     private DefaultTableModel tableModel;
@@ -53,13 +61,27 @@ public class ProductPanel extends JPanel {
         gbc.weighty = 1.0;
 
         // ==========================================
-        // 1. KARTU KIRI: FORM TAMBAH / UBAH PRODUK
+        // 1. KOLOM KIRI: CARD DATA PRODUK + CARD RESTOCK
         // ==========================================
-        JPanel leftCard = createFormCard();
+        JPanel leftWrapper = new JPanel();
+        leftWrapper.setOpaque(false);
+        leftWrapper.setLayout(new BoxLayout(leftWrapper, BoxLayout.Y_AXIS));
+        leftWrapper.add(createFormCard());
+        leftWrapper.add(Box.createVerticalStrut(14));
+        leftWrapper.add(createRestockCard());
+
+        JScrollPane leftScroll = new JScrollPane(leftWrapper);
+        leftScroll.setBorder(BorderFactory.createEmptyBorder());
+        leftScroll.setOpaque(false);
+        leftScroll.getViewport().setOpaque(false);
+        leftScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        leftScroll.setPreferredSize(new Dimension(375, 0));
+        leftScroll.setMinimumSize(new Dimension(350, 0));
+
         gbc.gridx = 0;
         gbc.weightx = 0.0;
         gbc.insets = new Insets(0, 0, 0, 18);
-        add(leftCard, gbc);
+        add(leftScroll, gbc);
 
         // ==========================================
         // 2. KARTU KANAN: SEARCH BAR + TABEL PRODUK
@@ -76,37 +98,32 @@ public class ProductPanel extends JPanel {
     }
 
     // ==========================================
-    // KARTU KIRI: FORM INPUT MODERN
+    // CARD 1 (ATAS): FORM DATA PRODUK
     // ==========================================
     private JPanel createFormCard() {
         JPanel card = createRoundedWhiteCard();
-        card.setPreferredSize(new Dimension(360, 0));
-        card.setMinimumSize(new Dimension(340, 0));
-        card.setLayout(new BorderLayout());
-
-        JPanel formContent = new JPanel();
-        formContent.setOpaque(false);
-        formContent.setLayout(new BoxLayout(formContent, BoxLayout.Y_AXIS));
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
 
         JLabel lblFormTitle = new JLabel("Tambah / Ubah Produk");
         lblFormTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lblFormTitle.setForeground(new Color(24, 34, 48));
         lblFormTitle.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
 
-        formContent.add(lblFormTitle);
-        formContent.add(Box.createVerticalStrut(16));
+        card.add(lblFormTitle);
+        card.add(Box.createVerticalStrut(14));
 
         // 1. Kode Barang
         txtKode = createStyledTextField("Contoh: ATK-01");
-        formContent.add(createFieldGroup("Kode barang", txtKode));
-        formContent.add(Box.createVerticalStrut(12));
+        card.add(createFieldGroup("Kode barang", txtKode));
+        card.add(Box.createVerticalStrut(10));
 
         // 2. Nama Barang
         txtNama = createStyledTextField("Masukkan nama barang");
-        formContent.add(createFieldGroup("Nama barang", txtNama));
-        formContent.add(Box.createVerticalStrut(12));
+        card.add(createFieldGroup("Nama barang", txtNama));
+        card.add(Box.createVerticalStrut(10));
 
-        // 3. Baris 2 Kolom: Kategori & Satuan
+        // 3. Baris 2 Kolom: Kategori & Satuan Jual (Terkecil)
         cmbKategori = new JComboBox<>();
         styleComboBox(cmbKategori);
 
@@ -119,11 +136,11 @@ public class ProductPanel extends JPanel {
         rowKatSatuan.setMaximumSize(new Dimension(Integer.MAX_VALUE, 64));
         rowKatSatuan.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
         rowKatSatuan.add(createFieldGroup("Kategori", cmbKategori));
-        rowKatSatuan.add(createFieldGroup("Satuan", cmbSatuan));
-        formContent.add(rowKatSatuan);
-        formContent.add(Box.createVerticalStrut(12));
+        rowKatSatuan.add(createFieldGroup("Satuan jual", cmbSatuan));
+        card.add(rowKatSatuan);
+        card.add(Box.createVerticalStrut(10));
 
-        // 4. Harga Jual (Full Width agar lega tanpa Harga Beli)
+        // 4. Harga Jual
         txtHargaJual = createStyledTextField("0");
         txtHargaJual.addKeyListener(new java.awt.event.KeyAdapter() {
             @Override
@@ -134,8 +151,8 @@ public class ProductPanel extends JPanel {
                 }
             }
         });
-        formContent.add(createFieldGroup("Harga jual (Rp)", txtHargaJual));
-        formContent.add(Box.createVerticalStrut(12));
+        card.add(createFieldGroup("Harga jual per satuan (Rp)", txtHargaJual));
+        card.add(Box.createVerticalStrut(10));
 
         // 5. Baris 2 Kolom: Stok Awal & Stok Minimum
         txtStok = createStyledTextField("0");
@@ -146,12 +163,12 @@ public class ProductPanel extends JPanel {
         rowStok.setOpaque(false);
         rowStok.setMaximumSize(new Dimension(Integer.MAX_VALUE, 64));
         rowStok.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        rowStok.add(createFieldGroup("Stok awal", txtStok));
+        rowStok.add(createFieldGroup("Stok saat ini", txtStok));
         rowStok.add(createFieldGroup("Stok minimum", txtStokMin));
-        formContent.add(rowStok);
-        formContent.add(Box.createVerticalStrut(22));
+        card.add(rowStok);
+        card.add(Box.createVerticalStrut(16));
 
-        // 6. Tombol Simpan & Reset (Bersebelahan)
+        // 6. Tombol Simpan & Reset
         JPanel actionRow = new JPanel(new GridBagLayout());
         actionRow.setOpaque(false);
         actionRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
@@ -190,10 +207,96 @@ public class ProductPanel extends JPanel {
         gbcBtn.insets = new Insets(0, 0, 0, 0);
         actionRow.add(btnReset, gbcBtn);
 
-        formContent.add(actionRow);
-        formContent.add(Box.createVerticalStrut(10));
+        card.add(actionRow);
+        return card;
+    }
 
-        card.add(formContent, BorderLayout.CENTER);
+    // ==========================================
+    // CARD 2 (BAWAH): RESTOCK & HARGA BELI
+    // ==========================================
+    private JPanel createRestockCard() {
+        JPanel card = createRoundedWhiteCard();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+
+        JLabel lblTitle = new JLabel("Restock & Harga Beli");
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        lblTitle.setForeground(new Color(24, 34, 48));
+        lblTitle.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+
+        lblRestockProduk = new JLabel("Pilih produk di tabel kanan terlebih dahulu");
+        lblRestockProduk.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblRestockProduk.setForeground(PRIMARY_BLUE);
+        lblRestockProduk.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+
+        cmbRestockSatuanBeli = new JComboBox<>(new String[]{"Pack", "Dus", "Box", "Lusin", "Rim", "Pcs"});
+        cmbRestockSatuanBeli.setEditable(true);
+        styleComboBox(cmbRestockSatuanBeli);
+
+        txtRestockIsi = createStyledTextField("1");
+        txtRestockIsi.setText("1");
+
+        JPanel rowSatuan = new JPanel(new GridLayout(1, 2, 10, 0));
+        rowSatuan.setOpaque(false);
+        rowSatuan.setMaximumSize(new Dimension(Integer.MAX_VALUE, 64));
+        rowSatuan.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        rowSatuan.add(createFieldGroup("Satuan beli", cmbRestockSatuanBeli));
+        rowSatuan.add(createFieldGroup("Isi per satuan", txtRestockIsi));
+
+        txtRestockJumlah = createStyledTextField("1");
+        txtRestockHargaBeli = createStyledTextField("0");
+        txtRestockHargaBeli.addKeyListener(new java.awt.event.KeyAdapter() {
+            @Override
+            public void keyReleased(java.awt.event.KeyEvent e) {
+                String digits = txtRestockHargaBeli.getText().replaceAll("[^0-9]", "");
+                if (!digits.isEmpty()) {
+                    txtRestockHargaBeli.setText(CurrencyFormatterUtil.formatNumber(new BigDecimal(digits)));
+                }
+                updateRestockPreview();
+            }
+        });
+        txtRestockJumlah.addKeyListener(new java.awt.event.KeyAdapter() {
+            @Override public void keyReleased(java.awt.event.KeyEvent e) { updateRestockPreview(); }
+        });
+        txtRestockIsi.addKeyListener(new java.awt.event.KeyAdapter() {
+            @Override public void keyReleased(java.awt.event.KeyEvent e) { updateRestockPreview(); }
+        });
+
+        JPanel rowInput = new JPanel(new GridLayout(1, 2, 10, 0));
+        rowInput.setOpaque(false);
+        rowInput.setMaximumSize(new Dimension(Integer.MAX_VALUE, 64));
+        rowInput.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        rowInput.add(createFieldGroup("Jumlah beli", txtRestockJumlah));
+        rowInput.add(createFieldGroup("Harga beli/satuan (Rp)", txtRestockHargaBeli));
+
+        lblRestockPreview = new JLabel("HPP/Pcs baru: Rp 0 | Tambah stok: +0");
+        lblRestockPreview.setFont(new Font("Segoe UI", Font.ITALIC, 11));
+        lblRestockPreview.setForeground(new Color(100, 116, 139));
+        lblRestockPreview.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+
+        btnRestock = new JButton("Proses Restock");
+        btnRestock.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnRestock.setBackground(new Color(22, 163, 74));
+        btnRestock.setForeground(Color.WHITE);
+        btnRestock.setFocusPainted(false);
+        btnRestock.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnRestock.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        btnRestock.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        btnRestock.putClientProperty(FlatClientProperties.STYLE, "arc: 12; borderWidth: 0;");
+        btnRestock.addActionListener(e -> prosesRestock());
+
+        card.add(lblTitle);
+        card.add(Box.createVerticalStrut(4));
+        card.add(lblRestockProduk);
+        card.add(Box.createVerticalStrut(12));
+        card.add(rowSatuan);
+        card.add(Box.createVerticalStrut(10));
+        card.add(rowInput);
+        card.add(Box.createVerticalStrut(8));
+        card.add(lblRestockPreview);
+        card.add(Box.createVerticalStrut(12));
+        card.add(btnRestock);
+
         return card;
     }
 
@@ -204,7 +307,6 @@ public class ProductPanel extends JPanel {
         JPanel wrapper = new JPanel(new BorderLayout(0, 14));
         wrapper.setOpaque(false);
 
-        // 1. Kotak Pencarian Atas (Card Putih Melengkung)
         JPanel searchCard = createRoundedWhiteCard();
         searchCard.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
         searchCard.setLayout(new BorderLayout(10, 0));
@@ -236,12 +338,10 @@ public class ProductPanel extends JPanel {
         searchCard.add(btnRefresh, BorderLayout.EAST);
         wrapper.add(searchCard, BorderLayout.NORTH);
 
-        // 2. Kartu Tabel Produk
         JPanel tableCard = createRoundedWhiteCard();
         tableCard.setLayout(new BorderLayout());
 
-        // Kolom sudah disinkronkan tanpa Harga Beli
-        String[] columns = {"No", "Kode", "Nama Barang", "Kategori", "Satuan", "Harga Jual", "Stok"};
+        String[] columns = {"No", "Kode", "Nama Barang", "Kategori", "Satuan", "Harga Beli", "Harga Jual", "Margin", "Stok"};
         tableModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -264,16 +364,16 @@ public class ProductPanel extends JPanel {
         table.getTableHeader().setForeground(new Color(100, 116, 139));
         table.getTableHeader().setPreferredSize(new Dimension(0, 38));
 
-        // Lebar kolom proporsional
-        table.getColumnModel().getColumn(0).setMaxWidth(45);
-        table.getColumnModel().getColumn(1).setPreferredWidth(85);
-        table.getColumnModel().getColumn(2).setPreferredWidth(180);
-        table.getColumnModel().getColumn(3).setPreferredWidth(90);
-        table.getColumnModel().getColumn(4).setPreferredWidth(70);
-        table.getColumnModel().getColumn(5).setPreferredWidth(105);
-        table.getColumnModel().getColumn(6).setPreferredWidth(120);
+        table.getColumnModel().getColumn(0).setMaxWidth(40);
+        table.getColumnModel().getColumn(1).setPreferredWidth(75);
+        table.getColumnModel().getColumn(2).setPreferredWidth(150);
+        table.getColumnModel().getColumn(3).setPreferredWidth(80);
+        table.getColumnModel().getColumn(4).setPreferredWidth(65);
+        table.getColumnModel().getColumn(5).setPreferredWidth(95);
+        table.getColumnModel().getColumn(6).setPreferredWidth(95);
+        table.getColumnModel().getColumn(7).setPreferredWidth(80);
+        table.getColumnModel().getColumn(8).setPreferredWidth(105);
 
-        // Bold untuk kolom Kode & Badge Pill untuk kolom Stok
         DefaultTableCellRenderer boldRenderer = new DefaultTableCellRenderer() {
             @Override
             public java.awt.Component getTableCellRendererComponent(
@@ -284,9 +384,9 @@ public class ProductPanel extends JPanel {
             }
         };
         table.getColumnModel().getColumn(1).setCellRenderer(boldRenderer);
-        table.getColumnModel().getColumn(6).setCellRenderer(new StockBadgeRenderer());
+        table.getColumnModel().getColumn(8).setCellRenderer(new StockBadgeRenderer());
 
-        // Event Klik Baris Tabel -> Isi Form Kiri untuk Edit
+        // Event Klik Baris Tabel -> Isi Card Data Produk & Card Restock
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 int row = table.getSelectedRow();
@@ -310,8 +410,17 @@ public class ProductPanel extends JPanel {
                     txtHargaJual.setText(CurrencyFormatterUtil.formatNumber(selected.getHargaJual()));
                     txtStok.setText(String.valueOf(selected.getStok()));
                     txtStokMin.setText(String.valueOf(selected.getStokMinimum()));
-
                     btnSimpan.setText("Update");
+
+                    // Sinkronkan ke Card Restock di bawah
+                    lblRestockProduk.setText("Produk: " + selected.getKodeBarang() + " - " + selected.getNamaBarang());
+                    cmbRestockSatuanBeli.setSelectedItem(
+                            selected.getSatuanBeli() != null && !selected.getSatuanBeli().isEmpty()
+                                    ? selected.getSatuanBeli() : "Pack");
+                    txtRestockIsi.setText(String.valueOf(
+                            selected.getIsiPerSatuanBeli() != null && selected.getIsiPerSatuanBeli() > 0
+                                    ? selected.getIsiPerSatuanBeli() : 1));
+                    updateRestockPreview();
                 }
             }
         });
@@ -343,7 +452,7 @@ public class ProductPanel extends JPanel {
             }
         };
         card.setOpaque(false);
-        card.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        card.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
         return card;
     }
 
@@ -378,7 +487,7 @@ public class ProductPanel extends JPanel {
     }
 
     // ==========================================
-    // LOGIKA CRUD & LOAD DATA
+    // LOGIKA CRUD, RESTOCK & LOAD DATA
     // ==========================================
     public void loadCategories() {
         cmbKategori.removeAllItems();
@@ -398,6 +507,7 @@ public class ProductPanel extends JPanel {
             int min = p.getStokMinimum() != null ? p.getStokMinimum() : 0;
 
             String statusStok = (stok <= min) ? (stok + " • menipis") : String.valueOf(stok);
+            String marginText = p.getMarginPersen() + "%";
 
             tableModel.addRow(new Object[]{
                     no++,
@@ -405,7 +515,9 @@ public class ProductPanel extends JPanel {
                     p.getNamaBarang(),
                     kat,
                     p.getSatuan(),
+                    CurrencyFormatterUtil.formatRupiah(p.getHargaBeli() != null ? p.getHargaBeli() : BigDecimal.ZERO),
                     CurrencyFormatterUtil.formatRupiah(p.getHargaJual()),
+                    marginText,
                     statusStok
             });
         }
@@ -417,11 +529,11 @@ public class ProductPanel extends JPanel {
             Category category = (selectedCat != null) ? selectedCat.category : null;
             String satuan = (cmbSatuan.getSelectedItem() != null) ? cmbSatuan.getSelectedItem().toString().trim() : "";
 
-            String cleanHarga = txtHargaJual.getText().replaceAll("[^0-9]", "");
-            if (cleanHarga.isEmpty()) {
+            String cleanHargaJual = txtHargaJual.getText().replaceAll("[^0-9]", "");
+            if (cleanHargaJual.isEmpty()) {
                 throw new IllegalArgumentException("Harga jual wajib diisi!");
             }
-            BigDecimal hargaJual = new BigDecimal(cleanHarga);
+            BigDecimal hargaJual = new BigDecimal(cleanHargaJual);
             Integer stok = Integer.parseInt(txtStok.getText().trim());
             Integer stokMin = Integer.parseInt(txtStokMin.getText().trim());
 
@@ -443,7 +555,58 @@ public class ProductPanel extends JPanel {
             resetForm();
             loadTableData(txtSearch.getText());
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "Pastikan Harga Jual, Stok Awal, dan Stok Minimum berupa angka valid!", "Input Tidak Valid", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Pastikan Harga Jual, Stok, dan Stok Minimum berupa angka valid!", "Input Tidak Valid", JOptionPane.WARNING_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Peringatan", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private void updateRestockPreview() {
+        try {
+            int jml = Integer.parseInt(txtRestockJumlah.getText().trim());
+            int isi = Integer.parseInt(txtRestockIsi.getText().trim());
+            String cleanHarga = txtRestockHargaBeli.getText().replaceAll("[^0-9]", "");
+            BigDecimal hargaPack = cleanHarga.isEmpty() ? BigDecimal.ZERO : new BigDecimal(cleanHarga);
+            if (jml > 0 && isi > 0 && hargaPack.compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal hppPcs = hargaPack.divide(BigDecimal.valueOf(isi), 2, RoundingMode.HALF_UP);
+                lblRestockPreview.setText("HPP/Pcs baru: " + CurrencyFormatterUtil.formatRupiah(hppPcs)
+                        + " | Tambah stok: +" + (jml * isi));
+                return;
+            }
+        } catch (Exception ignored) {
+        }
+        lblRestockPreview.setText("HPP/Pcs baru: Rp 0 | Tambah stok: +0");
+    }
+
+    private void prosesRestock() {
+        if (selectedId == null) {
+            JOptionPane.showMessageDialog(this, "Pilih produk terlebih dahulu dari tabel di kanan!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            int jumlah = Integer.parseInt(txtRestockJumlah.getText().trim());
+            int isi = Integer.parseInt(txtRestockIsi.getText().trim());
+            String satuanBeli = cmbRestockSatuanBeli.getSelectedItem() != null
+                    ? cmbRestockSatuanBeli.getSelectedItem().toString().trim() : "Pcs";
+            String cleanHarga = txtRestockHargaBeli.getText().replaceAll("[^0-9]", "");
+            if (cleanHarga.isEmpty()) {
+                throw new IllegalArgumentException("Harga beli wajib diisi!");
+            }
+            BigDecimal hargaPerSatuan = new BigDecimal(cleanHarga);
+
+            Product updated = productService.restockProduk(selectedId, jumlah, hargaPerSatuan, satuanBeli, isi);
+
+            JOptionPane.showMessageDialog(this,
+                    "Restock berhasil!\nStok baru: " + updated.getStok() + " " + updated.getSatuan()
+                            + "\nHPP baru: " + CurrencyFormatterUtil.formatRupiah(updated.getHargaBeli()),
+                    "Sukses", JOptionPane.INFORMATION_MESSAGE);
+
+            txtRestockJumlah.setText("");
+            txtRestockHargaBeli.setText("");
+            lblRestockPreview.setText("HPP/Pcs baru: Rp 0 | Tambah stok: +0");
+            loadTableData(txtSearch.getText());
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Jumlah, Isi per satuan, dan Harga beli harus berupa angka valid!", "Input Tidak Valid", JOptionPane.WARNING_MESSAGE);
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Peringatan", JOptionPane.WARNING_MESSAGE);
         }
@@ -458,6 +621,13 @@ public class ProductPanel extends JPanel {
         txtHargaJual.setText("");
         txtStok.setText("");
         txtStokMin.setText("5");
+
+        lblRestockProduk.setText("Pilih produk di tabel kanan terlebih dahulu");
+        cmbRestockSatuanBeli.setSelectedItem("Pack");
+        txtRestockIsi.setText("1");
+        txtRestockJumlah.setText("");
+        txtRestockHargaBeli.setText("");
+        lblRestockPreview.setText("HPP/Pcs baru: Rp 0 | Tambah stok: +0");
 
         btnSimpan.setText("Simpan");
         table.clearSelection();

@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.orion.service;
 
 import com.orion.entity.Category;
@@ -9,9 +5,12 @@ import com.orion.entity.Product;
 import com.orion.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
+
 /**
  *
  * @author Aksara
@@ -37,29 +36,34 @@ public class ProductService {
                 .toList();
     }
 
-    public Product saveProduct(Integer id, String kodeBarang, String namaBarang, Category category, String satuan,
-                                BigDecimal hargaJual, Integer stok, Integer stokMinimum) {
+    /**
+     * Simpan / Update Data Produk (identitas barang, satuan jual terkecil, harga jual, stok & stok min).
+     * Untuk menambah stok sekaligus update harga beli (HPP), gunakan method restockProduk().
+     */
+    public Product saveProduct(Integer id, String kodeBarang, String namaBarang, Category category,
+                               String satuan, BigDecimal hargaJual,
+                               Integer stok, Integer stokMinimum) {
 
         if (kodeBarang == null || kodeBarang.trim().isEmpty()) {
             throw new IllegalArgumentException("Kode barang wajib diisi!");
         }
         if (namaBarang == null || namaBarang.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nama barang wajib diisi!");
         }
         if (category == null) {
             throw new IllegalArgumentException("Pilih kategori barang terlebih dahulu!");
         }
         if (satuan == null || satuan.trim().isEmpty()) {
-            throw new IllegalArgumentException("Satuan Barang Wajib diisi!");
+            throw new IllegalArgumentException("Satuan barang wajib diisi!");
         }
-        if ( hargaJual == null || hargaJual.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Harga beli dan harga jual harus bernilai positif!");
+        if (hargaJual == null || hargaJual.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Harga jual harus bernilai positif!");
         }
         if (stok == null || stok < 0 || stokMinimum == null || stokMinimum < 0) {
             throw new IllegalArgumentException("Stok dan stok minimum tidak boleh negatif!");
         }
 
         String cleanKode = kodeBarang.trim();
-        // Cek duplikasi kode barang
         boolean kodeSudahAda = productRepository.findAll().stream()
                 .anyMatch(p -> p.getKodeBarang().equalsIgnoreCase(cleanKode)
                         && (id == null || !p.getId().equals(id)));
@@ -72,13 +76,66 @@ public class ProductService {
                 : productRepository.findById(id)
                     .orElseThrow(() -> new IllegalArgumentException("Produk tidak ditemukan."));
 
+        // Cek agar harga jual tidak lebih rendah dari HPP saat ini (jika HPP sudah diisi)
+        if (product.getHargaBeli() != null && product.getHargaBeli().compareTo(BigDecimal.ZERO) > 0
+                && hargaJual.compareTo(product.getHargaBeli()) < 0) {
+            throw new IllegalArgumentException("Harga jual tidak boleh lebih rendah dari harga beli (HPP)!");
+        }
+
         product.setKodeBarang(cleanKode);
         product.setNamaBarang(namaBarang.trim());
         product.setCategory(category);
-        product.setSatuan(satuan);
+        product.setSatuan(satuan.trim());
         product.setHargaJual(hargaJual);
         product.setStok(stok);
         product.setStokMinimum(stokMinimum);
+
+        // Pastikan nilai default tidak null untuk produk baru
+        if (product.getHargaBeli() == null) {
+            product.setHargaBeli(BigDecimal.ZERO);
+        }
+        if (product.getSatuanBeli() == null || product.getSatuanBeli().trim().isEmpty()) {
+            product.setSatuanBeli(satuan.trim());
+        }
+        if (product.getIsiPerSatuanBeli() == null || product.getIsiPerSatuanBeli() <= 0) {
+            product.setIsiPerSatuanBeli(1);
+        }
+
+        return productRepository.save(product);
+    }
+
+    /**
+     * Restock barang masuk dalam satuan beli (misal: Pack / Dus / Pcs).
+     * Otomatis konversi ke satuan terkecil (Pcs), tambah ke stok sekarang,
+     * dan update HPP langsung mengikuti harga beli terbaru.
+     */
+    @Transactional
+    public Product restockProduk(Integer productId, int jumlahBeli, BigDecimal hargaBeliPerSatuan,
+                                 String satuanBeli, int isiPerSatuan) {
+        if (jumlahBeli <= 0 || isiPerSatuan <= 0) {
+            throw new IllegalArgumentException("Jumlah beli dan isi per satuan harus lebih dari 0!");
+        }
+        if (hargaBeliPerSatuan == null || hargaBeliPerSatuan.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Harga beli harus lebih dari 0!");
+        }
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new IllegalArgumentException("Produk tidak ditemukan."));
+
+        int stokLama = product.getStok() != null ? product.getStok() : 0;
+
+        // 1. Konversi ke satuan terkecil (Pcs)
+        int stokMasukPcs = jumlahBeli * isiPerSatuan;
+        BigDecimal hppBaruPerPcs = hargaBeliPerSatuan.divide(
+                BigDecimal.valueOf(isiPerSatuan), 2, RoundingMode.HALF_UP
+        );
+
+        // 2. Tambah stok & timpa HPP dengan harga beli terbaru
+        product.setStok(stokLama + stokMasukPcs);
+        product.setHargaBeli(hppBaruPerPcs);
+        product.setSatuanBeli((satuanBeli == null || satuanBeli.trim().isEmpty())
+                ? product.getSatuan() : satuanBeli.trim());
+        product.setIsiPerSatuanBeli(isiPerSatuan);
 
         return productRepository.save(product);
     }
