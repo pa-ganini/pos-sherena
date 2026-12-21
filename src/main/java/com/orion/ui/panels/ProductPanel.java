@@ -57,6 +57,12 @@ public class ProductPanel extends JPanel {
         SwingUtilities.invokeLater(() -> {
             if (event.getType() == DataChangedEvent.Type.PRODUCT) {
                 loadTableData(txtSearch.getText());
+                if (selectedId != null) {
+                    currentProducts.stream()
+                            .filter(p -> p.getId().equals(selectedId))
+                            .findFirst()
+                            .ifPresent(p -> txtStok.setText(String.valueOf(p.getStok())));
+                }
             } else if (event.getType() == DataChangedEvent.Type.CATEGORY) {
                 loadCategories();
                 loadTableData(txtSearch.getText());
@@ -614,11 +620,29 @@ public class ProductPanel extends JPanel {
             }
             BigDecimal hargaPerSatuan = new BigDecimal(cleanHarga);
 
+            // Popup konfirmasi sebelum simpan (pencegah typo)
+            int totalMasuk = jumlah * isi;
+            BigDecimal totalModal = hargaPerSatuan.multiply(BigDecimal.valueOf(jumlah));
+            String pesan = "Pastikan data barang masuk sudah benar:\n\n"
+                    + "Produk      : " + txtNama.getText() + "\n"
+                    + "Beli        : " + jumlah + " " + satuanBeli + " (isi " + isi + ")\n"
+                    + "Stok Masuk  : +" + totalMasuk + "\n"
+                    + "Harga Beli  : " + CurrencyFormatterUtil.formatRupiah(hargaPerSatuan) + " / " + satuanBeli + "\n"
+                    + "Total Modal : " + CurrencyFormatterUtil.formatRupiah(totalModal);
+
+            int konfirmasi = JOptionPane.showConfirmDialog(
+                    this, pesan, "Konfirmasi Barang Masuk", JOptionPane.YES_NO_OPTION);
+            if (konfirmasi != JOptionPane.YES_OPTION) {
+                return;
+            }
+
             Product updated = productService.restockProduk(selectedId, jumlah, hargaPerSatuan, satuanBeli, isi);
 
+            txtStok.setText(String.valueOf(updated.getStok()));
+
             JOptionPane.showMessageDialog(this,
-                    "Restock berhasil!\nStok baru: " + updated.getStok() + " " + updated.getSatuan()
-                            + "\nHPP baru: " + CurrencyFormatterUtil.formatRupiah(updated.getHargaBeli()),
+                    "Barang masuk berhasil!\nStok baru: " + updated.getStok() + " " + updated.getSatuan()
+                    + "\nHPP baru: " + CurrencyFormatterUtil.formatRupiah(updated.getHargaBeli()),
                     "Sukses", JOptionPane.INFORMATION_MESSAGE);
 
             txtRestockJumlah.setText("");

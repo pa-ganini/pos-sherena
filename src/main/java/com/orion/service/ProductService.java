@@ -3,11 +3,14 @@ package com.orion.service;
 import com.orion.entity.Category;
 import com.orion.entity.Product;
 import com.orion.repository.ProductRepository;
+import com.orion.repository.StockInHistoryRepository;
+import com.orion.entity.StockInHistory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.orion.event.DataChangedEvent;
 import org.springframework.context.ApplicationEventPublisher;
+
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -23,6 +26,7 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final StockInHistoryRepository stockInHistoryRepository;
 
     public List<Product> getAllProducts() {
         return productRepository.findAll();
@@ -143,7 +147,44 @@ public class ProductService {
         product.setIsiPerSatuanBeli(isiPerSatuan);
 
         Product saved = productRepository.save(product);
+        
+        StockInHistory history = new StockInHistory();
+        history.setProduct(saved);
+        history.setTanggalWaktu(java.time.LocalDateTime.now());
+        history.setSatuanBeli(saved.getSatuanBeli());
+        history.setJumlahBeli(jumlahBeli);
+        history.setIsiPerSatuan(isiPerSatuan);
+        history.setTotalStokMasuk(stokMasukPcs);
+        history.setHargaBeliPerSatuan(hargaBeliPerSatuan);
+        history.setTotalBiaya(hargaBeliPerSatuan.multiply(BigDecimal.valueOf(jumlahBeli)));
+        stockInHistoryRepository.save(history);
+        
         eventPublisher.publishEvent(new DataChangedEvent(this, DataChangedEvent.Type.PRODUCT));
         return saved;
+    }
+    
+    @Transactional
+    public void batalkanRestock(Integer historyId) {
+        StockInHistory history = stockInHistoryRepository.findById(historyId)
+                .orElseThrow(() -> new IllegalArgumentException("Data riwayat barang masuk tidak ditemukan!"));
+
+        Product product = history.getProduct();
+        if (product.getStok() < history.getTotalStokMasuk()) {
+            throw new IllegalStateException(
+                    "Tidak bisa membatalkan! Stok saat ini (" + product.getStok()
+                    + ") lebih kecil dari stok yang pernah masuk (" + history.getTotalStokMasuk()
+                    + "). Sebagian barang sudah terjual di kasir."
+            );
+        }
+
+        // Kembalikan (kurangi) stok produk
+        product.setStok(product.getStok() - history.getTotalStokMasuk());
+        productRepository.save(product);
+
+        // Hapus baris riwayat
+        stockInHistoryRepository.delete(history);
+
+        // Kirim sinyal agar ProductPanel, PosPanel, dan ReportPanel otomatis update
+        eventPublisher.publishEvent(new DataChangedEvent(this, DataChangedEvent.Type.PRODUCT));
     }
 }

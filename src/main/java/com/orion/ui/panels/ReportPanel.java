@@ -3,16 +3,19 @@ package com.orion.ui.panels;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.github.lgooddatepicker.components.DatePicker;
 import com.github.lgooddatepicker.components.DatePickerSettings;
+import com.orion.entity.StockInHistory;
 import com.orion.entity.Transaction;
 import com.orion.entity.TransactionDetail;
+import com.orion.event.DataChangedEvent;
+import com.orion.repository.StockInHistoryRepository;
 import com.orion.service.PdfService;
+import com.orion.service.ProductService;
 import com.orion.service.TransactionService;
 import com.orion.util.CurrencyFormatterUtil;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-import com.orion.event.DataChangedEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -32,16 +35,21 @@ public class ReportPanel extends JPanel {
 
     private final TransactionService transactionService;
     private final PdfService pdfService;
+    private final StockInHistoryRepository stockInHistoryRepository;
+    private final ProductService productService;
 
     private DatePicker dpTanggalAwal, dpTanggalAkhir;
-    private JButton btnHariIni, btnBulanIni, btnBulanLalu, btnFilter, btnExportPdf;
-    private JLabel lblKpiOmzet, lblKpiModal, lblKpiLaba, lblKpiMargin, lblJumlahNota;
+    private JButton btnHariIni, btnBulanIni, btnBulanLalu, btnFilter, btnExportPdf, btnBatalkanRestock;
+    private JLabel lblKpiOmzet, lblKpiModal, lblKpiLaba, lblKpiMargin, lblJumlahNota, lblTotalRestock;
 
-    private JTable tblHarian, tblProduk;
-    private DefaultTableModel modelHarian, modelProduk;
+    private JTable tblHarian, tblProduk, tblRestock;
+    private DefaultTableModel modelHarian, modelProduk, modelRestock;
 
     private List<Transaction> filteredList = new ArrayList<>();
+    private List<StockInHistory> restockList = new ArrayList<>();
+
     private final DateTimeFormatter dfTanggal = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+    private final DateTimeFormatter dtf = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
 
     private static final Color PAGE_BG = new Color(243, 246, 250);
     private static final Color CARD_BORDER = new Color(226, 232, 240);
@@ -49,16 +57,18 @@ public class ReportPanel extends JPanel {
     private static final Color SUCCESS_GREEN = new Color(22, 163, 74);
     private static final Color WARNING_AMBER = new Color(217, 119, 6);
     private static final Color PURPLE_ACCENT = new Color(126, 34, 206);
+    private static final Color DANGER_RED = new Color(220, 38, 38);
 
-        @EventListener
+    @EventListener
     public void onDataChanged(DataChangedEvent event) {
         SwingUtilities.invokeLater(() -> {
-            if (event.getType() == DataChangedEvent.Type.TRANSACTION) {
+            if (event.getType() == DataChangedEvent.Type.TRANSACTION
+                    || event.getType() == DataChangedEvent.Type.PRODUCT) {
                 loadReport();
             }
         });
     }
-    
+
     @PostConstruct
     public void initUI() {
         setLayout(new BorderLayout(0, 14));
@@ -149,7 +159,7 @@ public class ReportPanel extends JPanel {
         add(topWrapper, BorderLayout.NORTH);
 
         // ==========================================
-        // 3. KARTU TENGAH: 2 TAB (REKAP HARIAN & PER PRODUK)
+        // 3. KARTU TENGAH ATAS: ANALISIS KEUNTUNGAN & MARGIN (2 TAB)
         // ==========================================
         JPanel tableCard = createRoundedCard();
         tableCard.setLayout(new BorderLayout(0, 10));
@@ -208,7 +218,67 @@ public class ReportPanel extends JPanel {
         tabbedPane.addTab("  Per Produk  ", spProduk);
 
         tableCard.add(tabbedPane, BorderLayout.CENTER);
-        add(tableCard, BorderLayout.CENTER);
+
+        // ==========================================
+        // 4. KARTU TENGAH BAWAH: RIWAYAT BARANG MASUK / RESTOCK
+        // ==========================================
+        JPanel restockCard = createRoundedCard();
+        restockCard.setLayout(new BorderLayout(0, 10));
+        restockCard.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+
+        JPanel restockHeader = new JPanel(new BorderLayout(10, 0));
+        restockHeader.setOpaque(false);
+
+        JLabel lblRestockTitle = new JLabel("Riwayat Barang Masuk / Restock");
+        lblRestockTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        lblRestockTitle.setForeground(new Color(24, 34, 48));
+
+        JPanel restockRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        restockRight.setOpaque(false);
+
+        lblTotalRestock = new JLabel("Total Belanja: Rp 0");
+        lblTotalRestock.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblTotalRestock.setForeground(WARNING_AMBER);
+
+        btnBatalkanRestock = createStyledButton("Batalkan Restock", DANGER_RED);
+        btnBatalkanRestock.setEnabled(false);
+
+        restockRight.add(lblTotalRestock);
+        restockRight.add(btnBatalkanRestock);
+
+        restockHeader.add(lblRestockTitle, BorderLayout.WEST);
+        restockHeader.add(restockRight, BorderLayout.EAST);
+        restockCard.add(restockHeader, BorderLayout.NORTH);
+
+        modelRestock = new DefaultTableModel(
+                new Object[]{"Tanggal", "Kode", "Nama Barang", "Jumlah Beli", "Total Masuk", "Harga Beli/Satuan", "Total Modal"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        tblRestock = new JTable(modelRestock);
+        styleModernTable(tblRestock);
+        applyAlignments(tblRestock, new int[]{3, 4}, new int[]{5, 6});
+        tblRestock.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tblRestock.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                btnBatalkanRestock.setEnabled(tblRestock.getSelectedRow() >= 0);
+            }
+        });
+
+        JScrollPane spRestock = new JScrollPane(tblRestock);
+        spRestock.setBorder(BorderFactory.createEmptyBorder());
+        spRestock.getViewport().setBackground(Color.WHITE);
+        restockCard.add(spRestock, BorderLayout.CENTER);
+
+        // Gabungkan Card Atas & Bawah dalam JSplitPane vertikal
+        JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, tableCard, restockCard);
+        splitPane.setResizeWeight(0.55);
+        splitPane.setDividerSize(10);
+        splitPane.setBorder(BorderFactory.createEmptyBorder());
+        splitPane.setOpaque(false);
+        add(splitPane, BorderLayout.CENTER);
 
         // ==========================================
         // EVENT LISTENERS
@@ -236,6 +306,7 @@ public class ReportPanel extends JPanel {
 
         btnFilter.addActionListener(e -> loadReport());
         btnExportPdf.addActionListener(e -> exportPdf());
+        btnBatalkanRestock.addActionListener(e -> batalkanRestockTerpilih());
 
         loadReport();
     }
@@ -421,9 +492,66 @@ public class ReportPanel extends JPanel {
                         hitungMargin(laba, ps.omzet) + "%"
                 });
             }
+
+            // Isi Tabel Card Bawah: Riwayat Barang Masuk / Restock
+            restockList = stockInHistoryRepository
+                    .findByTanggalWaktuBetweenOrderByTanggalWaktuDesc(
+                            startDate.atStartOfDay(),
+                            endDate.atTime(23, 59, 59)
+                    );
+
+            modelRestock.setRowCount(0);
+            BigDecimal totalBelanja = BigDecimal.ZERO;
+
+            for (StockInHistory h : restockList) {
+                String kode = h.getProduct() != null ? h.getProduct().getKodeBarang() : "-";
+                String nama = h.getProduct() != null ? h.getProduct().getNamaBarang() : "-";
+                String satuanJual = h.getProduct() != null ? h.getProduct().getSatuan() : "Pcs";
+                modelRestock.addRow(new Object[]{
+                        h.getTanggalWaktu().format(dtf),
+                        kode,
+                        nama,
+                        h.getJumlahBeli() + " " + h.getSatuanBeli(),
+                        "+" + h.getTotalStokMasuk() + " " + satuanJual,
+                        CurrencyFormatterUtil.formatRupiah(h.getHargaBeliPerSatuan()),
+                        CurrencyFormatterUtil.formatRupiah(h.getTotalBiaya())
+                });
+                totalBelanja = totalBelanja.add(h.getTotalBiaya());
+            }
+
+            lblTotalRestock.setText("Total Belanja: " + CurrencyFormatterUtil.formatRupiah(totalBelanja));
+            btnBatalkanRestock.setEnabled(false);
+
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Gagal memuat laporan: " + ex.getMessage(),
                     "Peringatan", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private void batalkanRestockTerpilih() {
+        int row = tblRestock.getSelectedRow();
+        if (row < 0 || row >= restockList.size()) return;
+
+        StockInHistory h = restockList.get(row);
+        String namaProduk = h.getProduct() != null ? h.getProduct().getNamaBarang() : "Produk";
+
+        String pesan = "Batalkan catatan barang masuk ini?\n\n"
+                + "Produk     : " + namaProduk + "\n"
+                + "Stok Masuk : +" + h.getTotalStokMasuk() + "\n"
+                + "Total Modal: " + CurrencyFormatterUtil.formatRupiah(h.getTotalBiaya()) + "\n\n"
+                + "Stok produk akan dikurangi kembali sesuai jumlah di atas.";
+
+        int konfirmasi = JOptionPane.showConfirmDialog(
+                this, pesan, "Konfirmasi Batalkan Restock", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (konfirmasi != JOptionPane.YES_OPTION) return;
+
+        try {
+            productService.batalkanRestock(h.getId());
+            JOptionPane.showMessageDialog(this, "Riwayat barang masuk berhasil dibatalkan & stok dikembalikan!",
+                    "Sukses", JOptionPane.INFORMATION_MESSAGE);
+            loadReport();
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Gagal Membatalkan", JOptionPane.WARNING_MESSAGE);
         }
     }
 
