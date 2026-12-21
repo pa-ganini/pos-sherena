@@ -11,6 +11,8 @@ import com.orion.util.CurrencyFormatterUtil;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import com.orion.event.DataChangedEvent;
+import org.springframework.context.event.EventListener;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -48,6 +50,15 @@ public class ReportPanel extends JPanel {
     private static final Color WARNING_AMBER = new Color(217, 119, 6);
     private static final Color PURPLE_ACCENT = new Color(126, 34, 206);
 
+        @EventListener
+    public void onDataChanged(DataChangedEvent event) {
+        SwingUtilities.invokeLater(() -> {
+            if (event.getType() == DataChangedEvent.Type.TRANSACTION) {
+                loadReport();
+            }
+        });
+    }
+    
     @PostConstruct
     public void initUI() {
         setLayout(new BorderLayout(0, 14));
@@ -129,7 +140,7 @@ public class ReportPanel extends JPanel {
 
         kpiGrid.add(createKpiCard("Total Omzet (Pendapatan)", lblKpiOmzet, PRIMARY_BLUE));
         kpiGrid.add(createKpiCard("Total Modal (HPP)", lblKpiModal, WARNING_AMBER));
-        kpiGrid.add(createKpiCard("Laba Kotor (Untung)", lblKpiLaba, SUCCESS_GREEN));
+        kpiGrid.add(createKpiCard("Untung", lblKpiLaba, SUCCESS_GREEN));
         kpiGrid.add(createKpiCard("Rata-rata Margin", lblKpiMargin, PURPLE_ACCENT));
 
         topWrapper.add(filterCard);
@@ -164,7 +175,7 @@ public class ReportPanel extends JPanel {
 
         // --- TAB 1: Rekap Harian ---
         modelHarian = new DefaultTableModel(
-                new Object[]{"Tanggal", "Jumlah Nota", "Omzet", "Modal (HPP)", "Laba Kotor", "Margin (%)"}, 0) {
+                new Object[]{"Tanggal", "Jumlah Nota", "Omzet", "Modal (HPP)", "Untung", "Margin (%)"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -181,7 +192,7 @@ public class ReportPanel extends JPanel {
 
         // --- TAB 2: Rekap Per Produk ---
         modelProduk = new DefaultTableModel(
-                new Object[]{"Kode", "Nama Barang", "Qty Terjual", "Omzet", "Modal (HPP)", "Laba Kotor", "Margin (%)"}, 0) {
+                new Object[]{"Kode", "Nama Barang", "Qty Terjual", "Omzet", "Modal (HPP)", "Untung", "Margin (%)"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;

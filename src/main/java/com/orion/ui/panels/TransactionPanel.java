@@ -11,6 +11,8 @@ import com.orion.util.CurrencyFormatterUtil;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import com.orion.event.DataChangedEvent;
+import org.springframework.context.event.EventListener;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -45,7 +47,17 @@ public class TransactionPanel extends JPanel {
     private static final Color CARD_BORDER = new Color(226, 232, 240);
     private static final Color PRIMARY_BLUE = new Color(16, 78, 128);
     private static final Color SUCCESS_GREEN = new Color(22, 163, 74);
-
+    
+    @EventListener
+    public void onDataChanged(DataChangedEvent event) {
+        SwingUtilities.invokeLater(() -> {
+            if (event.getType() == DataChangedEvent.Type.TRANSACTION) {
+                allTransactions = transactionService.getAllTransactions();
+                applyFilters();
+            }
+        });
+    }
+    
     @PostConstruct
     public void initUI() {
         setLayout(new BorderLayout(0, 16));

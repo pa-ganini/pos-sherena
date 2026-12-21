@@ -8,6 +8,8 @@ import com.orion.repository.ProductRepository;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import com.orion.event.DataChangedEvent;
+import org.springframework.context.event.EventListener;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -44,7 +46,16 @@ public class CategoryPanel extends JPanel {
     private static final Color PAGE_BG = new Color(243, 246, 250);
     private static final Color CARD_BORDER = new Color(226, 232, 240);
     private static final Color PRIMARY_BLUE = new Color(16, 78, 128);
-
+    
+    @EventListener
+    public void onDataChanged(DataChangedEvent event) {
+    SwingUtilities.invokeLater(() -> {
+        if (event.getType() == DataChangedEvent.Type.PRODUCT
+                || event.getType() == DataChangedEvent.Type.CATEGORY) {
+            loadData(txtSearch.getText());
+        }
+    });
+}
     @PostConstruct
     public void initUI() {
         setLayout(new BorderLayout());

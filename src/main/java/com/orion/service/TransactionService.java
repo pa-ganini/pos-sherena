@@ -7,10 +7,11 @@ package com.orion.service;
 import com.orion.entity.*;
 import com.orion.repository.ProductRepository;
 import com.orion.repository.TransactionRepository;
-import com.orion.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.orion.event.DataChangedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -28,7 +29,7 @@ public class TransactionService {
 
     private final TransactionRepository transactionRepository;
     private final ProductRepository productRepository;
-    private final UserRepository userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public static class CartItem {
         public final Product product;
@@ -107,6 +108,9 @@ public class TransactionService {
         }
 
         trx.setDetails(detailList);
-        return transactionRepository.save(trx);
+        Transaction saved = transactionRepository.save(trx);
+        eventPublisher.publishEvent(new DataChangedEvent(this, DataChangedEvent.Type.TRANSACTION));
+        eventPublisher.publishEvent(new DataChangedEvent(this, DataChangedEvent.Type.PRODUCT));
+        return saved;
     }
 }

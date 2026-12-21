@@ -12,6 +12,8 @@ import com.orion.util.CurrencyFormatterUtil;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import com.orion.event.DataChangedEvent;
+import org.springframework.context.event.EventListener;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -59,6 +61,17 @@ public class KasirPanel extends JPanel {
     private static final Color PRIMARY_BLUE = new Color(16, 78, 128);
     private static final Color EMERALD_DARK = new Color(21, 115, 87);
 
+    @EventListener
+    public void onDataChanged(DataChangedEvent event) {
+        SwingUtilities.invokeLater(() -> {
+            if (event.getType() == DataChangedEvent.Type.PRODUCT
+                    || event.getType() == DataChangedEvent.Type.CATEGORY
+                    || event.getType() == DataChangedEvent.Type.TRANSACTION) {
+                // Sesuaikan nama method muat produk/katalog di Kasir kamu
+                refreshCatalog();
+            }
+        });
+    }
     @PostConstruct
     public void initUI() {
         setLayout(new GridBagLayout());

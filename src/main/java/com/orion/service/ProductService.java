@@ -6,6 +6,8 @@ import com.orion.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.orion.event.DataChangedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -20,6 +22,7 @@ import java.util.List;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public List<Product> getAllProducts() {
         return productRepository.findAll();
@@ -101,7 +104,9 @@ public class ProductService {
             product.setIsiPerSatuanBeli(1);
         }
 
-        return productRepository.save(product);
+        Product saved = productRepository.save(product);
+        eventPublisher.publishEvent(new DataChangedEvent(this, DataChangedEvent.Type.PRODUCT));
+        return saved;
     }
 
     /**
@@ -137,6 +142,8 @@ public class ProductService {
                 ? product.getSatuan() : satuanBeli.trim());
         product.setIsiPerSatuanBeli(isiPerSatuan);
 
-        return productRepository.save(product);
+        Product saved = productRepository.save(product);
+        eventPublisher.publishEvent(new DataChangedEvent(this, DataChangedEvent.Type.PRODUCT));
+        return saved;
     }
 }

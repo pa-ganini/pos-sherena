@@ -11,6 +11,8 @@ import com.orion.util.CurrencyFormatterUtil;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import com.orion.event.DataChangedEvent;
+import org.springframework.context.event.EventListener;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -47,6 +49,14 @@ public class DashboardPanel extends JPanel {
     private static final Color PAGE_BG = new Color(243, 246, 250);
     private static final Color CARD_BORDER = new Color(226, 232, 240);
 
+    @EventListener
+    public void onDataChanged(DataChangedEvent event) {
+        SwingUtilities.invokeLater(() -> {
+            // Sesuaikan nama method refresh data di Dashboard kamu
+            loadDashboardData();
+        });
+    }
+    
     @PostConstruct
     public void initUI() {
         setLayout(new BorderLayout());

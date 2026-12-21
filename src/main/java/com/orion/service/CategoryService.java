@@ -8,6 +8,8 @@ import com.orion.entity.Category;
 import com.orion.repository.CategoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import com.orion.event.DataChangedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.List;
 /**
@@ -19,6 +21,7 @@ import java.util.List;
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public List<Category> getAllCategories() {
         return categoryRepository.findAll();
@@ -37,6 +40,9 @@ public class CategoryService {
                         .orElseThrow(() -> new IllegalArgumentException("Kategori tidak ditemukan."));
 
         category.setNamaKategori(cleanName);
-        return categoryRepository.save(category);
+        Category saved = categoryRepository.save(category);
+        eventPublisher.publishEvent(new DataChangedEvent(this, DataChangedEvent.Type.CATEGORY));
+        eventPublisher.publishEvent(new DataChangedEvent(this, DataChangedEvent.Type.PRODUCT));
+        return saved;
     }
 }
