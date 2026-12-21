@@ -156,6 +156,12 @@ public class ProductPanel extends JPanel {
 
         // 5. Baris 2 Kolom: Stok Awal & Stok Minimum
         txtStok = createStyledTextField("0");
+        txtStok.setText("0");
+        txtStok.setEditable(false);
+        txtStok.setFocusable(false);
+        txtStok.setBackground(new Color(241, 245, 249));
+        txtStok.setForeground(new Color(100, 116, 139));
+        txtStok.setToolTipText("Stok hanya berubah otomatis dari Barang Masuk atau Transaksi Kasir");
         txtStokMin = createStyledTextField("5");
         txtStokMin.setText("5");
 
@@ -219,7 +225,7 @@ public class ProductPanel extends JPanel {
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
 
-        JLabel lblTitle = new JLabel("Restock & Harga Beli");
+        JLabel lblTitle = new JLabel("Barang Masuk & Harga Beli");
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 15));
         lblTitle.setForeground(new Color(24, 34, 48));
         lblTitle.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
@@ -274,7 +280,7 @@ public class ProductPanel extends JPanel {
         lblRestockPreview.setForeground(new Color(100, 116, 139));
         lblRestockPreview.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
 
-        btnRestock = new JButton("Proses Restock");
+        btnRestock = new JButton("Simpan Barang Masuk");
         btnRestock.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnRestock.setBackground(new Color(22, 163, 74));
         btnRestock.setForeground(Color.WHITE);
@@ -534,7 +540,7 @@ public class ProductPanel extends JPanel {
                 throw new IllegalArgumentException("Harga jual wajib diisi!");
             }
             BigDecimal hargaJual = new BigDecimal(cleanHargaJual);
-            Integer stok = Integer.parseInt(txtStok.getText().trim());
+            Integer stok = txtStok.getText().trim().isEmpty() ? 0 : Integer.parseInt(txtStok.getText().trim());
             Integer stokMin = Integer.parseInt(txtStokMin.getText().trim());
 
             productService.saveProduct(
@@ -619,7 +625,7 @@ public class ProductPanel extends JPanel {
         if (cmbKategori.getItemCount() > 0) cmbKategori.setSelectedIndex(0);
         cmbSatuan.setSelectedItem("Pcs");
         txtHargaJual.setText("");
-        txtStok.setText("");
+        txtStok.setText("0");
         txtStokMin.setText("5");
 
         lblRestockProduk.setText("Pilih produk di tabel kanan terlebih dahulu");
