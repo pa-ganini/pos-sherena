@@ -177,11 +177,9 @@ public class ProductPanel extends JPanel {
         // 5. Baris 2 Kolom: Stok Awal & Stok Minimum
         txtStok = createStyledTextField("0");
         txtStok.setText("0");
-        txtStok.setEditable(false);
-        txtStok.setFocusable(false);
-        txtStok.setBackground(new Color(241, 245, 249));
-        txtStok.setForeground(new Color(100, 116, 139));
-        txtStok.setToolTipText("Stok hanya berubah otomatis dari Barang Masuk atau Transaksi Kasir");
+        txtStok.setEditable(true);
+        txtStok.setFocusable(true);
+        txtStok.setToolTipText("Bisa diubah manual untuk stok awal atau penyesuaian stok");
         txtStokMin = createStyledTextField("5");
         txtStokMin.setText("5");
 
