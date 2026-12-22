@@ -3,6 +3,7 @@ package com.orion.entity;
 import jakarta.persistence.*;
 import lombok.Data;
 import java.math.BigDecimal;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /**
  *
@@ -19,6 +20,7 @@ public class TransactionDetail {
     @ManyToOne
     @MapsId("idTransaksi")
     @JoinColumn(name = "id_transaksi", nullable = false)
+    @JsonIgnore
     private Transaction transaction;
 
     @ManyToOne

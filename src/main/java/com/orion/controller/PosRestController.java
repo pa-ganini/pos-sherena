@@ -8,6 +8,8 @@ import com.orion.service.ProductService;
 import com.orion.service.TransactionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.ArrayList;
 import java.math.BigDecimal;
@@ -16,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+@Tag(name = "POS Sherena API", description = "Endpoint REST API untuk manajemen produk, kategori, dan transaksi kasir")
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
@@ -26,6 +29,7 @@ public class PosRestController {
     private final CategoryRepository categoryRepository;
 
     // Endpoint 1: Cek Status Server API
+    @Operation(summary = "Cek status server", description = "Mengembalikan status server beserta total produk dan transaksi")
     @GetMapping("/status")
     public Map<String, Object> getStatus() {
         Map<String, Object> res = new LinkedHashMap<>();
@@ -37,24 +41,52 @@ public class PosRestController {
     }
 
     // Endpoint 2: Daftar Semua Produk
+    @Operation(summary = "Ambil semua produk", description = "Menampilkan seluruh daftar produk ATK di database")
     @GetMapping("/products")
     public List<Product> getAllProducts() {
         return productService.getAllProducts();
     }
 
     // Endpoint 3: Daftar Semua Kategori
+    @Operation(summary = "Ambil semua kategori")
     @GetMapping("/categories")
     public List<Category> getAllCategories() {
         return categoryRepository.findAll();
     }
 
-    // Endpoint 4: Riwayat Semua Transaksi
+// Endpoint 4: Riwayat Semua Transaksi
+    @Operation(summary = "Riwayat transaksi", description = "Menampilkan seluruh riwayat nota transaksi")
     @GetMapping("/transactions")
-    public List<Transaction> getAllTransactions() {
-        return transactionService.getAllTransactions();
+    public List<TransactionDto> getAllTransactions() {
+        List<TransactionDto> result = new ArrayList<>();
+        for (Transaction t : transactionService.getAllTransactions()) {
+            TransactionDto dto = new TransactionDto();
+            dto.id = t.getId();
+            dto.noInvoice = t.getNoInvoice();
+            dto.tanggalWaktu = t.getTanggalWaktu() != null ? t.getTanggalWaktu().toString() : null;
+            dto.metodePembayaran = t.getMetodePembayaran();
+            dto.totalHarga = t.getTotalHarga();
+            dto.uangBayar = t.getUangBayar();
+            dto.kembalian = t.getKembalian();
+            result.add(dto);
+        }
+        return result;
+    }
+
+    // Class DTO pembantu untuk Riwayat Transaksi (taruh di dalam class PosRestController)
+    public static class TransactionDto {
+
+        public Integer id;
+        public String noInvoice;
+        public String tanggalWaktu;
+        public String metodePembayaran;
+        public BigDecimal totalHarga;
+        public BigDecimal uangBayar;
+        public BigDecimal kembalian;
     }
 
     // Endpoint 5: Ringkasan Penjualan & Laba Kotor Hari Ini
+    @Operation(summary = "Ringkasan hari ini", description = "Menghitung jumlah nota, omzet, dan laba kotor hari ini")
     @GetMapping("/dashboard/today")
     public Map<String, Object> getTodaySummary() {
         LocalDate today = LocalDate.now();
@@ -86,8 +118,9 @@ public class PosRestController {
         summary.put("labaHariIni", labaHariIni);
         return summary;
     }
-    
-    // 6. Proses Transaksi dari Web Kasir (POST http://localhost:8080/api/checkout)
+
+    // Endpoint 6: Proses Transaksi dari Web Kasir (POST http://localhost:8080/api/checkout)
+    @Operation(summary = "Proses checkout", description = "Menyimpan transaksi baru dari kasir web dan mengurangi stok produk")
     @PostMapping("/checkout")
     public Map<String, Object> checkoutFromWeb(@RequestBody CheckoutRequest payload) {
         String metode = payload.metodePembayaran != null ? payload.metodePembayaran : "TUNAI";

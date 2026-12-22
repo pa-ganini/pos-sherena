@@ -269,8 +269,8 @@ public class ProductPanel extends JPanel {
         rowSatuan.add(createFieldGroup("Satuan beli", cmbRestockSatuanBeli));
         rowSatuan.add(createFieldGroup("Isi per satuan", txtRestockIsi));
 
-        txtRestockJumlah = createStyledTextField("1");
-        txtRestockHargaBeli = createStyledTextField("0");
+        txtRestockJumlah = createStyledTextField(" ");
+        txtRestockHargaBeli = createStyledTextField(" ");
         txtRestockHargaBeli.addKeyListener(new java.awt.event.KeyAdapter() {
             @Override
             public void keyReleased(java.awt.event.KeyEvent e) {
@@ -293,7 +293,7 @@ public class ProductPanel extends JPanel {
         rowInput.setMaximumSize(new Dimension(Integer.MAX_VALUE, 64));
         rowInput.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
         rowInput.add(createFieldGroup("Jumlah beli", txtRestockJumlah));
-        rowInput.add(createFieldGroup("Harga beli/satuan (Rp)", txtRestockHargaBeli));
+        rowInput.add(createFieldGroup("Harga beli (Rp)", txtRestockHargaBeli));
 
         lblRestockPreview = new JLabel("HPP/Pcs baru: Rp 0 | Tambah stok: +0");
         lblRestockPreview.setFont(new Font("Segoe UI", Font.ITALIC, 11));
