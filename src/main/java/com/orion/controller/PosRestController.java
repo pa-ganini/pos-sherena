@@ -4,16 +4,23 @@ import com.orion.entity.Category;
 import com.orion.entity.Product;
 import com.orion.entity.Transaction;
 import com.orion.repository.CategoryRepository;
+import com.orion.repository.TransactionRepository;
+import com.orion.service.PdfService;
 import com.orion.service.ProductService;
 import com.orion.service.TransactionService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
+import java.io.File;
 import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +34,8 @@ public class PosRestController {
     private final ProductService productService;
     private final TransactionService transactionService;
     private final CategoryRepository categoryRepository;
+    private final TransactionRepository transactionRepository;
+    private final PdfService pdfService;
 
     // Endpoint 1: Cek Status Server API
     @Operation(summary = "Cek status server", description = "Mengembalikan status server beserta total produk dan transaksi")
@@ -54,7 +63,7 @@ public class PosRestController {
         return categoryRepository.findAll();
     }
 
-// Endpoint 4: Riwayat Semua Transaksi
+    // Endpoint 4: Riwayat Semua Transaksi
     @Operation(summary = "Riwayat transaksi", description = "Menampilkan seluruh riwayat nota transaksi")
     @GetMapping("/transactions")
     public List<TransactionDto> getAllTransactions() {
@@ -73,9 +82,31 @@ public class PosRestController {
         return result;
     }
 
-    // Class DTO pembantu untuk Riwayat Transaksi (taruh di dalam class PosRestController)
-    public static class TransactionDto {
+    // Endpoint 5: Download Nota PDF (GET http://localhost:8080/api/transactions/{id}/nota)
+    @Operation(summary = "Download nota PDF", description = "Mengunduh struk/nota transaksi dalam format PDF")
+    @GetMapping("/transactions/{id}/nota")
+    public ResponseEntity<byte[]> downloadNota(@PathVariable Integer id) throws Exception {
+        Transaction trx = transactionRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Transaksi tidak ditemukan"));
 
+        File tempFile = File.createTempFile("nota-" + trx.getNoInvoice() + "-", ".pdf");
+        try {
+            pdfService.generateStrukPdf(trx, tempFile);
+            byte[] pdfBytes = Files.readAllBytes(tempFile.toPath());
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"Nota-" + trx.getNoInvoice() + ".pdf\"")
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .body(pdfBytes);
+        } finally {
+            if (tempFile.exists()) {
+                tempFile.delete();
+            }
+        }
+    }
+
+    // Class DTO pembantu untuk Riwayat Transaksi
+    public static class TransactionDto {
         public Integer id;
         public String noInvoice;
         public String tanggalWaktu;
@@ -85,7 +116,7 @@ public class PosRestController {
         public BigDecimal kembalian;
     }
 
-    // Endpoint 5: Ringkasan Penjualan & Laba Kotor Hari Ini
+    // Endpoint 6: Ringkasan Penjualan & Laba Kotor Hari Ini
     @Operation(summary = "Ringkasan hari ini", description = "Menghitung jumlah nota, omzet, dan laba kotor hari ini")
     @GetMapping("/dashboard/today")
     public Map<String, Object> getTodaySummary() {
@@ -119,8 +150,8 @@ public class PosRestController {
         return summary;
     }
 
-    // Endpoint 6: Proses Transaksi dari Web Kasir (POST http://localhost:8080/api/checkout)
-    @Operation(summary = "Proses checkout", description = "Menyimpan transaksi baru dari kasir web dan mengurangi stok produk")
+    // Endpoint 7: Proses Transaksi dari Web Kasir (POST http://localhost:8080/api/checkout)
+    @Operation(summary = "Proses checkout", description = "Menyimpan transaksi baru dari kasir web dan mengurangi stok produk (mendukung Pcs & Pack)")
     @PostMapping("/checkout")
     public Map<String, Object> checkoutFromWeb(@RequestBody CheckoutRequest payload) {
         String metode = payload.metodePembayaran != null ? payload.metodePembayaran : "TUNAI";
@@ -135,28 +166,46 @@ public class PosRestController {
                     .findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("Produk tidak ditemukan"));
 
-            cartList.add(new TransactionService.CartItem(prod, item.qty));
+            boolean isPack = "PACK".equalsIgnoreCase(item.tipeSatuan)
+                    && prod.getHargaJualPack() != null
+                    && prod.getHargaJualPack().compareTo(BigDecimal.ZERO) > 0
+                    && prod.getIsiPerSatuanBeli() != null
+                    && prod.getIsiPerSatuanBeli() > 1;
+
+            if (isPack) {
+                String namaPack = (prod.getSatuanBeli() != null && !prod.getSatuanBeli().trim().isEmpty())
+                        ? prod.getSatuanBeli() : "Pack";
+                cartList.add(new TransactionService.CartItem(
+                        prod, item.qty, namaPack, prod.getIsiPerSatuanBeli(), prod.getHargaJualPack()));
+            } else {
+                String namaPcs = prod.getSatuan() != null ? prod.getSatuan() : "Pcs";
+                cartList.add(new TransactionService.CartItem(
+                        prod, item.qty, namaPcs, 1, prod.getHargaJual()));
+            }
         }
 
         Transaction saved = transactionService.checkout(cartList, uangBayar, metode, null);
 
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("status", "SUCCESS");
+        res.put("id", saved.getId());
         res.put("noInvoice", saved.getNoInvoice());
         res.put("totalHarga", saved.getTotalHarga());
         res.put("kembalian", saved.getKembalian());
         return res;
     }
 
-    // Class DTO pembantu agar JSON otomatis ter-parsing tanpa casting manual
     public static class CheckoutRequest {
+
         public String metodePembayaran;
         public BigDecimal uangBayar;
         public List<CheckoutItemRequest> items;
     }
 
     public static class CheckoutItemRequest {
+
         public Integer productId;
         public int qty;
+        public String tipeSatuan; // "PCS" atau "PACK"
     }
 }
