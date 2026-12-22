@@ -3,14 +3,14 @@ package com.orion.ui.panels;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.orion.entity.Category;
 import com.orion.entity.Product;
+import com.orion.event.DataChangedEvent;
 import com.orion.repository.CategoryRepository;
 import com.orion.service.ProductService;
 import com.orion.util.CurrencyFormatterUtil;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-import com.orion.event.DataChangedEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -31,7 +31,7 @@ public class ProductPanel extends JPanel {
     private final CategoryRepository categoryRepository;
 
     // Field Card 1: Data Produk
-    private JTextField txtKode, txtNama, txtHargaJual, txtStok, txtStokMin, txtSearch;
+    private JTextField txtKode, txtNama, txtHargaJual, txtHargaJualPack, txtStok, txtStokMin, txtSearch;
     private JComboBox<CategoryItem> cmbKategori;
     private JComboBox<String> cmbSatuan;
     private JButton btnSimpan, btnReset, btnRefresh;
@@ -51,7 +51,7 @@ public class ProductPanel extends JPanel {
     private static final Color PAGE_BG = new Color(243, 246, 250);
     private static final Color CARD_BORDER = new Color(226, 232, 240);
     private static final Color PRIMARY_BLUE = new Color(16, 78, 128);
-    
+
     @EventListener
     public void onDataChanged(DataChangedEvent event) {
         SwingUtilities.invokeLater(() -> {
@@ -69,7 +69,7 @@ public class ProductPanel extends JPanel {
             }
         });
     }
-    
+
     @PostConstruct
     public void initUI() {
         setLayout(new GridBagLayout());
@@ -80,9 +80,6 @@ public class ProductPanel extends JPanel {
         gbc.gridy = 0;
         gbc.weighty = 1.0;
 
-        // ==========================================
-        // 1. KOLOM KIRI: CARD DATA PRODUK + CARD RESTOCK
-        // ==========================================
         JPanel leftWrapper = new JPanel();
         leftWrapper.setOpaque(false);
         leftWrapper.setLayout(new BoxLayout(leftWrapper, BoxLayout.Y_AXIS));
@@ -103,23 +100,16 @@ public class ProductPanel extends JPanel {
         gbc.insets = new Insets(0, 0, 0, 18);
         add(leftScroll, gbc);
 
-        // ==========================================
-        // 2. KARTU KANAN: SEARCH BAR + TABEL PRODUK
-        // ==========================================
         JPanel rightCard = createTableCard();
         gbc.gridx = 1;
         gbc.weightx = 1.0;
         gbc.insets = new Insets(0, 0, 0, 0);
         add(rightCard, gbc);
 
-        // Muat data awal
         loadCategories();
         loadTableData("");
     }
 
-    // ==========================================
-    // CARD 1 (ATAS): FORM DATA PRODUK
-    // ==========================================
     private JPanel createFormCard() {
         JPanel card = createRoundedWhiteCard();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
@@ -133,17 +123,14 @@ public class ProductPanel extends JPanel {
         card.add(lblFormTitle);
         card.add(Box.createVerticalStrut(14));
 
-        // 1. Kode Barang
         txtKode = createStyledTextField("Contoh: ATK-01");
         card.add(createFieldGroup("Kode barang", txtKode));
         card.add(Box.createVerticalStrut(10));
 
-        // 2. Nama Barang
         txtNama = createStyledTextField("Masukkan nama barang");
         card.add(createFieldGroup("Nama barang", txtNama));
         card.add(Box.createVerticalStrut(10));
 
-        // 3. Baris 2 Kolom: Kategori & Satuan Jual (Terkecil)
         cmbKategori = new JComboBox<>();
         styleComboBox(cmbKategori);
 
@@ -160,7 +147,6 @@ public class ProductPanel extends JPanel {
         card.add(rowKatSatuan);
         card.add(Box.createVerticalStrut(10));
 
-        // 4. Harga Jual
         txtHargaJual = createStyledTextField("0");
         txtHargaJual.addKeyListener(new java.awt.event.KeyAdapter() {
             @Override
@@ -174,7 +160,19 @@ public class ProductPanel extends JPanel {
         card.add(createFieldGroup("Harga jual per satuan (Rp)", txtHargaJual));
         card.add(Box.createVerticalStrut(10));
 
-        // 5. Baris 2 Kolom: Stok Awal & Stok Minimum
+        txtHargaJualPack = createStyledTextField("Kosongkan jika hanya jual eceran");
+        txtHargaJualPack.addKeyListener(new java.awt.event.KeyAdapter() {
+            @Override
+            public void keyReleased(java.awt.event.KeyEvent e) {
+                String digits = txtHargaJualPack.getText().replaceAll("[^0-9]", "");
+                if (!digits.isEmpty()) {
+                    txtHargaJualPack.setText(CurrencyFormatterUtil.formatNumber(new BigDecimal(digits)));
+                }
+            }
+        });
+        card.add(createFieldGroup("Harga jual per pack/grosir (opsional)", txtHargaJualPack));
+        card.add(Box.createVerticalStrut(10));
+
         txtStok = createStyledTextField("0");
         txtStok.setText("0");
         txtStok.setEditable(true);
@@ -192,7 +190,6 @@ public class ProductPanel extends JPanel {
         card.add(rowStok);
         card.add(Box.createVerticalStrut(16));
 
-        // 6. Tombol Simpan & Reset
         JPanel actionRow = new JPanel(new GridBagLayout());
         actionRow.setOpaque(false);
         actionRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
@@ -235,9 +232,6 @@ public class ProductPanel extends JPanel {
         return card;
     }
 
-    // ==========================================
-    // CARD 2 (BAWAH): RESTOCK & HARGA BELI
-    // ==========================================
     private JPanel createRestockCard() {
         JPanel card = createRoundedWhiteCard();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
@@ -324,9 +318,6 @@ public class ProductPanel extends JPanel {
         return card;
     }
 
-    // ==========================================
-    // KARTU KANAN: SEARCH BAR + TABEL PRODUK
-    // ==========================================
     private JPanel createTableCard() {
         JPanel wrapper = new JPanel(new BorderLayout(0, 14));
         wrapper.setOpaque(false);
@@ -410,7 +401,6 @@ public class ProductPanel extends JPanel {
         table.getColumnModel().getColumn(1).setCellRenderer(boldRenderer);
         table.getColumnModel().getColumn(8).setCellRenderer(new StockBadgeRenderer());
 
-        // Event Klik Baris Tabel -> Isi Card Data Produk & Card Restock
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 int row = table.getSelectedRow();
@@ -432,11 +422,15 @@ public class ProductPanel extends JPanel {
 
                     cmbSatuan.setSelectedItem(selected.getSatuan());
                     txtHargaJual.setText(CurrencyFormatterUtil.formatNumber(selected.getHargaJual()));
+                    txtHargaJualPack.setText(
+                            selected.getHargaJualPack() != null
+                                    ? CurrencyFormatterUtil.formatNumber(selected.getHargaJualPack())
+                                    : ""
+                    );
                     txtStok.setText(String.valueOf(selected.getStok()));
                     txtStokMin.setText(String.valueOf(selected.getStokMinimum()));
                     btnSimpan.setText("Update");
 
-                    // Sinkronkan ke Card Restock di bawah
                     lblRestockProduk.setText("Produk: " + selected.getKodeBarang() + " - " + selected.getNamaBarang());
                     cmbRestockSatuanBeli.setSelectedItem(
                             selected.getSatuanBeli() != null && !selected.getSatuanBeli().isEmpty()
@@ -458,9 +452,6 @@ public class ProductPanel extends JPanel {
         return wrapper;
     }
 
-    // ==========================================
-    // HELPER UI KOMPONEN
-    // ==========================================
     private JPanel createRoundedWhiteCard() {
         JPanel card = new JPanel() {
             @Override
@@ -510,9 +501,6 @@ public class ProductPanel extends JPanel {
         cmb.putClientProperty(FlatClientProperties.STYLE, "arc: 12; borderColor: #CBD5E1;");
     }
 
-    // ==========================================
-    // LOGIKA CRUD, RESTOCK & LOAD DATA
-    // ==========================================
     public void loadCategories() {
         cmbKategori.removeAllItems();
         List<Category> categories = categoryRepository.findAll();
@@ -558,6 +546,8 @@ public class ProductPanel extends JPanel {
                 throw new IllegalArgumentException("Harga jual wajib diisi!");
             }
             BigDecimal hargaJual = new BigDecimal(cleanHargaJual);
+            String cleanHargaJualPack = txtHargaJualPack.getText().replaceAll("[^0-9]", "");
+            BigDecimal hargaJualPack = cleanHargaJualPack.isEmpty() ? null : new BigDecimal(cleanHargaJualPack);
             Integer stok = txtStok.getText().trim().isEmpty() ? 0 : Integer.parseInt(txtStok.getText().trim());
             Integer stokMin = Integer.parseInt(txtStokMin.getText().trim());
 
@@ -568,6 +558,7 @@ public class ProductPanel extends JPanel {
                     category,
                     satuan,
                     hargaJual,
+                    hargaJualPack,
                     stok,
                     stokMin
             );
@@ -618,7 +609,6 @@ public class ProductPanel extends JPanel {
             }
             BigDecimal hargaPerSatuan = new BigDecimal(cleanHarga);
 
-            // Popup konfirmasi sebelum simpan (pencegah typo)
             int totalMasuk = jumlah * isi;
             BigDecimal totalModal = hargaPerSatuan.multiply(BigDecimal.valueOf(jumlah));
             String pesan = "Pastikan data barang masuk sudah benar:\n\n"
@@ -635,7 +625,6 @@ public class ProductPanel extends JPanel {
             }
 
             Product updated = productService.restockProduk(selectedId, jumlah, hargaPerSatuan, satuanBeli, isi);
-
             txtStok.setText(String.valueOf(updated.getStok()));
 
             JOptionPane.showMessageDialog(this,
@@ -661,6 +650,7 @@ public class ProductPanel extends JPanel {
         if (cmbKategori.getItemCount() > 0) cmbKategori.setSelectedIndex(0);
         cmbSatuan.setSelectedItem("Pcs");
         txtHargaJual.setText("");
+        txtHargaJualPack.setText("");
         txtStok.setText("0");
         txtStokMin.setText("5");
 
@@ -675,9 +665,6 @@ public class ProductPanel extends JPanel {
         table.clearSelection();
     }
 
-    // ==========================================
-    // RENDERER BADGE PILL UNTUK KOLOM STOK
-    // ==========================================
     private static class StockBadgeRenderer extends DefaultTableCellRenderer {
         @Override
         public java.awt.Component getTableCellRendererComponent(

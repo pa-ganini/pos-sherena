@@ -4,16 +4,15 @@ import com.formdev.flatlaf.FlatClientProperties;
 import com.orion.entity.Category;
 import com.orion.entity.Product;
 import com.orion.entity.Transaction;
-import com.orion.entity.TransactionDetail;
+import com.orion.event.DataChangedEvent;
 import com.orion.repository.CategoryRepository;
 import com.orion.service.ProductService;
 import com.orion.service.TransactionService;
 import com.orion.util.CurrencyFormatterUtil;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-import com.orion.event.DataChangedEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -52,8 +51,8 @@ public class KasirPanel extends JPanel {
     private JButton btnMethodTunai, btnMethodQris;
     private String selectedPaymentMethod = "TUNAI";
 
-    // Data Keranjang (Key = Product ID)
-    private final Map<Integer, CartItem> cartItems = new LinkedHashMap<>();
+    // Data Keranjang (Key = productId + "_" + satuan)
+    private final Map<String, CartItem> cartItems = new LinkedHashMap<>();
     private BigDecimal currentTotal = BigDecimal.ZERO;
 
     private static final Color PAGE_BG = new Color(243, 246, 250);
@@ -67,11 +66,11 @@ public class KasirPanel extends JPanel {
             if (event.getType() == DataChangedEvent.Type.PRODUCT
                     || event.getType() == DataChangedEvent.Type.CATEGORY
                     || event.getType() == DataChangedEvent.Type.TRANSACTION) {
-                // Sesuaikan nama method muat produk/katalog di Kasir kamu
                 refreshCatalog();
             }
         });
     }
+
     @PostConstruct
     public void initUI() {
         setLayout(new GridBagLayout());
@@ -82,18 +81,14 @@ public class KasirPanel extends JPanel {
         gbc.gridy = 0;
         gbc.weighty = 1.0;
 
-        // ==========================================
         // 1. AREA KIRI (64%): SEARCH, KATEGORI & GRID PRODUK
-        // ==========================================
         JPanel leftArea = createCatalogArea();
         gbc.gridx = 0;
         gbc.weightx = 0.64;
         gbc.insets = new Insets(0, 0, 0, 18);
         add(leftArea, gbc);
 
-        // ==========================================
         // 2. AREA KANAN (36%): KARTU KERANJANG & PEMBAYARAN
-        // ==========================================
         JPanel rightArea = createCheckoutCard();
         gbc.gridx = 1;
         gbc.weightx = 0.36;
@@ -111,12 +106,10 @@ public class KasirPanel extends JPanel {
         JPanel panel = new JPanel(new BorderLayout(0, 14));
         panel.setOpaque(false);
 
-        // Bagian Atas: Search Bar + Tombol Refresh Stok + Filter Kategori Pills
         JPanel topControls = new JPanel();
         topControls.setOpaque(false);
         topControls.setLayout(new BoxLayout(topControls, BoxLayout.Y_AXIS));
 
-        // Baris Search & Refresh
         JPanel searchRow = new JPanel(new BorderLayout(10, 0));
         searchRow.setOpaque(false);
         searchRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
@@ -129,9 +122,20 @@ public class KasirPanel extends JPanel {
         txtSearch.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Cari nama atau kode barang...");
         txtSearch.putClientProperty(FlatClientProperties.STYLE, "arc: 14; borderColor: #E2E8F0; margin: 0,14,0,14;");
         txtSearch.getDocument().addDocumentListener(new DocumentListener() {
-            @Override public void insertUpdate(DocumentEvent e) { renderProductGrid(); }
-            @Override public void removeUpdate(DocumentEvent e) { renderProductGrid(); }
-            @Override public void changedUpdate(DocumentEvent e) { renderProductGrid(); }
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                renderProductGrid();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                renderProductGrid();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                renderProductGrid();
+            }
         });
 
         JButton btnRefresh = new JButton("Refresh stok");
@@ -147,7 +151,6 @@ public class KasirPanel extends JPanel {
         searchRow.add(txtSearch, BorderLayout.CENTER);
         searchRow.add(btnRefresh, BorderLayout.EAST);
 
-        // Baris Kategori Pills
         categoryPillsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         categoryPillsPanel.setOpaque(false);
         categoryPillsPanel.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
@@ -158,11 +161,9 @@ public class KasirPanel extends JPanel {
 
         panel.add(topControls, BorderLayout.NORTH);
 
-        // Grid Kartu Produk (3 Kolom Responsif)
         productGridPanel = new JPanel(new GridLayout(0, 3, 12, 12));
         productGridPanel.setBackground(PAGE_BG);
 
-        // Wrapper agar kartu tidak melar vertikal jika jumlah produk sedikit
         JPanel gridAlignWrapper = new JPanel(new BorderLayout());
         gridAlignWrapper.setBackground(PAGE_BG);
         gridAlignWrapper.add(productGridPanel, BorderLayout.NORTH);
@@ -185,7 +186,6 @@ public class KasirPanel extends JPanel {
         card.setMinimumSize(new Dimension(340, 0));
         card.setLayout(new BorderLayout(0, 12));
 
-        // 1. Header Keranjang ("Keranjang" + "Kosongkan")
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
 
@@ -209,7 +209,6 @@ public class KasirPanel extends JPanel {
         header.add(btnClear, BorderLayout.EAST);
         card.add(header, BorderLayout.NORTH);
 
-        // 2. Daftar Item Keranjang (Scrollable)
         cartListPanel = new JPanel();
         cartListPanel.setOpaque(false);
         cartListPanel.setLayout(new BoxLayout(cartListPanel, BoxLayout.Y_AXIS));
@@ -224,7 +223,6 @@ public class KasirPanel extends JPanel {
         scrollCart.getVerticalScrollBar().setUnitIncrement(14);
         card.add(scrollCart, BorderLayout.CENTER);
 
-        // 3. Bagian Bawah: Total, Metode Bayar, Uang Bayar, Kembalian, Tombol Bayar
         JPanel checkoutFooter = new JPanel();
         checkoutFooter.setOpaque(false);
         checkoutFooter.setLayout(new BoxLayout(checkoutFooter, BoxLayout.Y_AXIS));
@@ -233,7 +231,6 @@ public class KasirPanel extends JPanel {
                 BorderFactory.createEmptyBorder(12, 0, 0, 0)
         ));
 
-        // Baris Total Belanja
         JPanel totalRow = new JPanel(new BorderLayout());
         totalRow.setOpaque(false);
         totalRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
@@ -252,7 +249,6 @@ public class KasirPanel extends JPanel {
         checkoutFooter.add(totalRow);
         checkoutFooter.add(Box.createVerticalStrut(12));
 
-        // Segmented Toggle: Tunai vs QRIS
         JPanel methodSwitch = new JPanel(new GridLayout(1, 2, 4, 0));
         methodSwitch.setBackground(new Color(241, 245, 249));
         methodSwitch.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
@@ -274,7 +270,6 @@ public class KasirPanel extends JPanel {
         checkoutFooter.add(methodSwitch);
         checkoutFooter.add(Box.createVerticalStrut(12));
 
-        // Input Uang Bayar (Rp)
         JLabel lblBayarTitle = new JLabel("Uang bayar (Rp)");
         lblBayarTitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblBayarTitle.setForeground(new Color(71, 85, 105));
@@ -302,7 +297,6 @@ public class KasirPanel extends JPanel {
         checkoutFooter.add(txtUangBayar);
         checkoutFooter.add(Box.createVerticalStrut(8));
 
-        // 4 Tombol Nominal Cepat: Uang pas, 25.000, 50.000, 100.000
         JPanel quickCashRow = new JPanel(new GridLayout(1, 4, 6, 0));
         quickCashRow.setOpaque(false);
         quickCashRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
@@ -315,7 +309,6 @@ public class KasirPanel extends JPanel {
         checkoutFooter.add(quickCashRow);
         checkoutFooter.add(Box.createVerticalStrut(12));
 
-        // Kotak Kembalian Hijau Lembut
         JPanel changeBox = new JPanel(new BorderLayout()) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -345,7 +338,6 @@ public class KasirPanel extends JPanel {
         checkoutFooter.add(changeBox);
         checkoutFooter.add(Box.createVerticalStrut(12));
 
-        // Tombol Utama: Proses Pembayaran
         JButton btnBayar = new JButton("Proses Pembayaran");
         btnBayar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
         btnBayar.setPreferredSize(new Dimension(0, 46));
@@ -374,13 +366,11 @@ public class KasirPanel extends JPanel {
 
     private void renderCategoryPills() {
         categoryPillsPanel.removeAll();
-
         categoryPillsPanel.add(createCategoryPill("Semua", "ALL"));
         List<Category> categories = categoryRepository.findAll();
         for (Category c : categories) {
             categoryPillsPanel.add(createCategoryPill(c.getNamaKategori(), c.getNamaKategori()));
         }
-
         categoryPillsPanel.revalidate();
         categoryPillsPanel.repaint();
     }
@@ -415,18 +405,18 @@ public class KasirPanel extends JPanel {
         String keyword = txtSearch != null ? txtSearch.getText().trim().toLowerCase() : "";
 
         for (Product p : allProducts) {
-            // Filter kategori
             String katName = (p.getCategory() != null) ? p.getCategory().getNamaKategori() : "";
             if (!"ALL".equalsIgnoreCase(selectedCategoryFilter)
                     && !katName.equalsIgnoreCase(selectedCategoryFilter)) {
                 continue;
             }
 
-            // Filter pencarian nama / kode
             if (!keyword.isEmpty()) {
                 boolean matchNama = p.getNamaBarang() != null && p.getNamaBarang().toLowerCase().contains(keyword);
                 boolean matchKode = p.getKodeBarang() != null && p.getKodeBarang().toLowerCase().contains(keyword);
-                if (!matchNama && !matchKode) continue;
+                if (!matchNama && !matchKode) {
+                    continue;
+                }
             }
 
             productGridPanel.add(createProductCard(p));
@@ -444,11 +434,25 @@ public class KasirPanel extends JPanel {
 
         JPanel card = new JPanel(new BorderLayout(0, 12)) {
             private boolean hovered = false;
+
             {
                 addMouseListener(new MouseAdapter() {
-                    @Override public void mouseEntered(MouseEvent e) { hovered = true; repaint(); }
-                    @Override public void mouseExited(MouseEvent e) { hovered = false; repaint(); }
-                    @Override public void mouseClicked(MouseEvent e) { tambahKeKeranjang(p); }
+                    @Override
+                    public void mouseEntered(MouseEvent e) {
+                        hovered = true;
+                        repaint();
+                    }
+
+                    @Override
+                    public void mouseExited(MouseEvent e) {
+                        hovered = false;
+                        repaint();
+                    }
+
+                    @Override
+                    public void mouseClicked(MouseEvent e) {
+                        tambahKeKeranjang(p);
+                    }
                 });
             }
 
@@ -469,7 +473,6 @@ public class KasirPanel extends JPanel {
         card.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
         card.setCursor(new Cursor(isOut ? Cursor.DEFAULT_CURSOR : Cursor.HAND_CURSOR));
 
-        // Atas: Nama Barang & Kode Barang
         JPanel topInfo = new JPanel();
         topInfo.setOpaque(false);
         topInfo.setLayout(new BoxLayout(topInfo, BoxLayout.Y_AXIS));
@@ -478,7 +481,12 @@ public class KasirPanel extends JPanel {
         lblNama.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblNama.setForeground(new Color(24, 34, 48));
 
-        JLabel lblKode = new JLabel(p.getKodeBarang());
+        boolean punyaPack = p.getHargaJualPack() != null
+                && p.getHargaJualPack().compareTo(BigDecimal.ZERO) > 0
+                && p.getIsiPerSatuanBeli() != null
+                && p.getIsiPerSatuanBeli() > 1;
+        String kodeText = p.getKodeBarang() + (punyaPack ? " • Ada Pack" : "");
+        JLabel lblKode = new JLabel(kodeText);
         lblKode.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblKode.setForeground(new Color(148, 163, 184));
 
@@ -487,7 +495,6 @@ public class KasirPanel extends JPanel {
         topInfo.add(lblKode);
         card.add(topInfo, BorderLayout.NORTH);
 
-        // Bawah: Harga Jual & Pill Stok
         JPanel bottomInfo = new JPanel(new BorderLayout());
         bottomInfo.setOpaque(false);
 
@@ -519,7 +526,7 @@ public class KasirPanel extends JPanel {
     }
 
     // ==========================================
-    // LOGIKA KERANJANG & PERHITUNGAN
+    // LOGIKA KERANJANG & PILIH SATUAN (PCS / PACK)
     // ==========================================
     private void tambahKeKeranjang(Product p) {
         int stokTersedia = p.getStok() != null ? p.getStok() : 0;
@@ -528,15 +535,56 @@ public class KasirPanel extends JPanel {
             return;
         }
 
-        CartItem existing = cartItems.get(p.getId());
-        if (existing != null) {
-            if (existing.qty + 1 > stokTersedia) {
-                JOptionPane.showMessageDialog(this, "Jumlah melebihi sisa stok (" + stokTersedia + ")!", "Stok Terbatas", JOptionPane.WARNING_MESSAGE);
+        String satuanDipilih = p.getSatuan() != null ? p.getSatuan() : "Pcs";
+        int konversi = 1;
+        BigDecimal hargaDipilih = p.getHargaJual();
+
+        boolean punyaPack = p.getHargaJualPack() != null
+                && p.getHargaJualPack().compareTo(BigDecimal.ZERO) > 0
+                && p.getIsiPerSatuanBeli() != null
+                && p.getIsiPerSatuanBeli() > 1;
+
+        if (punyaPack) {
+            String namaPack = (p.getSatuanBeli() != null && !p.getSatuanBeli().trim().isEmpty())
+                    ? p.getSatuanBeli() : "Pack";
+            Object[] opsi = {
+                satuanDipilih + " (" + CurrencyFormatterUtil.formatRupiah(p.getHargaJual()) + ")",
+                namaPack + " - isi " + p.getIsiPerSatuanBeli() + " (" + CurrencyFormatterUtil.formatRupiah(p.getHargaJualPack()) + ")"
+            };
+            int pilih = JOptionPane.showOptionDialog(
+                    this,
+                    "Pilih satuan jual untuk " + p.getNamaBarang() + ":",
+                    "Pilih Satuan",
+                    JOptionPane.DEFAULT_OPTION,
+                    JOptionPane.QUESTION_MESSAGE,
+                    null, opsi, opsi[0]
+            );
+            if (pilih == JOptionPane.CLOSED_OPTION) {
                 return;
             }
+            if (pilih == 1) {
+                satuanDipilih = namaPack;
+                konversi = p.getIsiPerSatuanBeli();
+                hargaDipilih = p.getHargaJualPack();
+            }
+        }
+
+        String key = p.getId() + "_" + satuanDipilih;
+        CartItem existing = cartItems.get(key);
+        int totalPcsSetelahTambah = (existing != null ? existing.qty + 1 : 1) * konversi;
+
+        if (totalPcsSetelahTambah > stokTersedia) {
+            JOptionPane.showMessageDialog(this,
+                    "Stok tidak cukup! Butuh " + totalPcsSetelahTambah + " " + p.getSatuan()
+                    + ", sisa stok: " + stokTersedia,
+                    "Stok Terbatas", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if (existing != null) {
             existing.qty++;
         } else {
-            cartItems.put(p.getId(), new CartItem(p, 1));
+            cartItems.put(key, new CartItem(p, satuanDipilih, konversi, hargaDipilih, 1));
         }
 
         refreshCartUI();
@@ -555,7 +603,7 @@ public class KasirPanel extends JPanel {
             cartListPanel.add(emptyLbl);
         } else {
             for (CartItem item : new ArrayList<>(cartItems.values())) {
-                BigDecimal subtotal = item.product.getHargaJual().multiply(BigDecimal.valueOf(item.qty));
+                BigDecimal subtotal = item.hargaSatuan.multiply(BigDecimal.valueOf(item.qty));
                 currentTotal = currentTotal.add(subtotal);
                 cartListPanel.add(createCartItemRow(item, subtotal));
                 cartListPanel.add(Box.createVerticalStrut(8));
@@ -590,7 +638,6 @@ public class KasirPanel extends JPanel {
         row.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
 
-        // Kiri: Nama Barang & Harga Satuan
         JPanel info = new JPanel();
         info.setOpaque(false);
         info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
@@ -599,8 +646,7 @@ public class KasirPanel extends JPanel {
         lblName.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblName.setForeground(new Color(24, 34, 48));
 
-        String satuan = item.product.getSatuan() != null ? item.product.getSatuan() : "Pcs";
-        JLabel lblUnit = new JLabel(CurrencyFormatterUtil.formatRupiah(item.product.getHargaJual()) + " / " + satuan);
+        JLabel lblUnit = new JLabel(CurrencyFormatterUtil.formatRupiah(item.hargaSatuan) + " / " + item.satuan);
         lblUnit.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblUnit.setForeground(new Color(100, 116, 139));
 
@@ -609,16 +655,17 @@ public class KasirPanel extends JPanel {
         info.add(lblUnit);
         row.add(info, BorderLayout.CENTER);
 
-        // Kanan: Kontrol (- qty +) & Subtotal
         JPanel rightControls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
         rightControls.setOpaque(false);
+
+        String key = item.product.getId() + "_" + item.satuan;
 
         JButton btnMinus = createStepperButton("-");
         btnMinus.addActionListener(e -> {
             if (item.qty > 1) {
                 item.qty--;
             } else {
-                cartItems.remove(item.product.getId());
+                cartItems.remove(key);
             }
             refreshCartUI();
         });
@@ -630,11 +677,12 @@ public class KasirPanel extends JPanel {
         JButton btnPlus = createStepperButton("+");
         btnPlus.addActionListener(e -> {
             int maxStok = item.product.getStok() != null ? item.product.getStok() : 0;
-            if (item.qty + 1 <= maxStok) {
+            int totalPcsBaru = (item.qty + 1) * item.isiKonversi;
+            if (totalPcsBaru <= maxStok) {
                 item.qty++;
                 refreshCartUI();
             } else {
-                JOptionPane.showMessageDialog(this, "Stok maksimal tercapai (" + maxStok + ")!", "Stok Terbatas", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Stok maksimal tercapai (Sisa: " + maxStok + ")!", "Stok Terbatas", JOptionPane.WARNING_MESSAGE);
             }
         });
 
@@ -735,7 +783,8 @@ public class KasirPanel extends JPanel {
         try {
             List<TransactionService.CartItem> checkoutList = new ArrayList<>();
             for (CartItem item : cartItems.values()) {
-                checkoutList.add(new TransactionService.CartItem(item.product, item.qty));
+                checkoutList.add(new TransactionService.CartItem(
+                        item.product, item.qty, item.satuan, item.isiKonversi, item.hargaSatuan));
             }
 
             Transaction saved = transactionService.checkout(
@@ -748,8 +797,8 @@ public class KasirPanel extends JPanel {
             BigDecimal kembalian = uangBayar.subtract(currentTotal);
             JOptionPane.showMessageDialog(this,
                     "Transaksi Berhasil!\nNo. Nota: " + saved.getNoInvoice()
-                            + "\nTotal: " + CurrencyFormatterUtil.formatRupiah(currentTotal)
-                            + "\nKembalian: " + CurrencyFormatterUtil.formatRupiah(kembalian),
+                    + "\nTotal: " + CurrencyFormatterUtil.formatRupiah(currentTotal)
+                    + "\nKembalian: " + CurrencyFormatterUtil.formatRupiah(kembalian),
                     "Pembayaran Sukses", JOptionPane.INFORMATION_MESSAGE);
 
             cartItems.clear();
@@ -784,11 +833,18 @@ public class KasirPanel extends JPanel {
     }
 
     private static class CartItem {
+
         final Product product;
+        final String satuan;
+        final int isiKonversi;
+        final BigDecimal hargaSatuan;
         int qty;
 
-        CartItem(Product product, int qty) {
+        CartItem(Product product, String satuan, int isiKonversi, BigDecimal hargaSatuan, int qty) {
             this.product = product;
+            this.satuan = satuan;
+            this.isiKonversi = isiKonversi;
+            this.hargaSatuan = hargaSatuan;
             this.qty = qty;
         }
     }

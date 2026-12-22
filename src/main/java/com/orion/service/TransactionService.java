@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.orion.service;
 
 import com.orion.entity.*;
@@ -18,11 +14,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
-/**
- *
- * @author Aksara
- */
+
 @Service
 @RequiredArgsConstructor
 public class TransactionService {
@@ -32,16 +24,39 @@ public class TransactionService {
     private final ApplicationEventPublisher eventPublisher;
 
     public static class CartItem {
+
         public final Product product;
         public int qty;
+        public String satuan;
+        public int isiKonversi;
+        public BigDecimal hargaSatuan;
 
-        public CartItem(Product product, int qty) {
+        // Constructor baru (dipakai KasirPanel untuk Pcs / Pack)
+        public CartItem(Product product, int qty, String satuan, int isiKonversi, BigDecimal hargaSatuan) {
             this.product = product;
             this.qty = qty;
+            this.satuan = satuan;
+            this.isiKonversi = isiKonversi > 0 ? isiKonversi : 1;
+            this.hargaSatuan = hargaSatuan;
+        }
+
+        // Tambahkan ini: Constructor lama (dipakai PosRestController, default satuan terkecil)
+        public CartItem(Product product, int qty) {
+            this(
+                    product,
+                    qty,
+                    product.getSatuan() != null ? product.getSatuan() : "Pcs",
+                    1,
+                    product.getHargaJual()
+            );
         }
 
         public BigDecimal getSubtotal() {
-            return product.getHargaJual().multiply(BigDecimal.valueOf(qty));
+            return hargaSatuan.multiply(BigDecimal.valueOf(qty));
+        }
+
+        public int getTotalPcs() {
+            return qty * isiKonversi;
         }
     }
 
@@ -83,26 +98,26 @@ public class TransactionService {
             Product dbProduct = productRepository.findById(item.product.getId())
                     .orElseThrow(() -> new IllegalArgumentException("Produk tidak ditemukan: " + item.product.getNamaBarang()));
 
-            if (dbProduct.getStok() < item.qty) {
+            int pcsTerpotong = item.getTotalPcs();
+            if (dbProduct.getStok() < pcsTerpotong) {
                 throw new IllegalArgumentException("Stok tidak mencukupi untuk: " + dbProduct.getNamaBarang()
-                        + " (Sisa stok: " + dbProduct.getStok() + ")");
+                        + " (Butuh: " + pcsTerpotong + " " + dbProduct.getSatuan()
+                        + ", Sisa: " + dbProduct.getStok() + ")");
             }
 
-            // Potong stok produk
-            dbProduct.setStok(dbProduct.getStok() - item.qty);
+            dbProduct.setStok(dbProduct.getStok() - pcsTerpotong);
             productRepository.save(dbProduct);
 
-            // Buat detail transaksi dengan composite key
             TransactionDetail detail = new TransactionDetail();
             detail.setId(new TransactionDetailId());
             detail.setTransaction(trx);
             detail.setProduct(dbProduct);
-            detail.setNamaBarangSnapshot(dbProduct.getNamaBarang());
+            detail.setNamaBarangSnapshot(dbProduct.getNamaBarang() + " (" + item.satuan + ")");
             detail.setQty(item.qty);
-            detail.setHargaBeliSaatTransaksi(
-                    dbProduct.getHargaBeli() != null ? dbProduct.getHargaBeli() : BigDecimal.ZERO);
-            detail.setHargaSatuan(dbProduct.getHargaJual());
-            detail.setSubtotal(dbProduct.getHargaJual().multiply(BigDecimal.valueOf(item.qty)));
+            BigDecimal hppPerPcs = dbProduct.getHargaBeli() != null ? dbProduct.getHargaBeli() : BigDecimal.ZERO;
+            detail.setHargaBeliSaatTransaksi(hppPerPcs.multiply(BigDecimal.valueOf(item.isiKonversi)));
+            detail.setHargaSatuan(item.hargaSatuan);
+            detail.setSubtotal(item.getSubtotal());
 
             detailList.add(detail);
         }

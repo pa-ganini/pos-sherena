@@ -5,14 +5,11 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-/**
- *
- * @author Aksara
- */
 @Data
 @Entity
 @Table(name = "products")
 public class Product {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_product")
@@ -38,6 +35,10 @@ public class Product {
     @Column(name = "harga_jual", nullable = false, precision = 12, scale = 2)
     private BigDecimal hargaJual;
 
+    // Harga jual per satuan pack/dus/lusin (opsional, boleh null jika hanya jual eceran)
+    @Column(name = "harga_jual_pack", precision = 12, scale = 2)
+    private BigDecimal hargaJualPack;
+
     @Column(nullable = false)
     private Integer stok = 0;
 
@@ -53,7 +54,9 @@ public class Product {
 
     // Helper: Laba kotor per Pcs
     public BigDecimal getLabaPerPcs() {
-        if (hargaJual == null || hargaBeli == null) return BigDecimal.ZERO;
+        if (hargaJual == null || hargaBeli == null) {
+            return BigDecimal.ZERO;
+        }
         return hargaJual.subtract(hargaBeli);
     }
 
